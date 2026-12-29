@@ -25,16 +25,22 @@ def upgrade() -> None:
         "sessions",
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True),
     )
+    expiration = (
+        "datetime('now', '+30 days')"
+        if op.get_context().dialect.name == "sqlite"
+        else "CURRENT_TIMESTAMP + INTERVAL '30 days'"
+    )
     op.execute(
         sa.text(
-            "UPDATE sessions "
+            "UPDATE sessions "  # noqa: S608 -- fixed dialect-specific SQL
             "SET created_at = CURRENT_TIMESTAMP, "
-            "expires_at = CURRENT_TIMESTAMP + INTERVAL '30 days' "
+            f"expires_at = {expiration} "
             "WHERE created_at IS NULL OR expires_at IS NULL"
         )
     )
-    op.alter_column("sessions", "created_at", nullable=False)
-    op.alter_column("sessions", "expires_at", nullable=False)
+    with op.batch_alter_table("sessions") as batch:
+        batch.alter_column("created_at", nullable=False)
+        batch.alter_column("expires_at", nullable=False)
 
     op.create_table(
         "passkey_credentials",

@@ -46,7 +46,17 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        run_migrations_with_connection(connection)
+        if connection.dialect.name == "sqlite":
+            # Batch copies need foreign keys temporarily disabled. Check them before
+            # committing the schema and all revision markers together.
+            with connection.begin():
+                connection.exec_driver_sql("PRAGMA foreign_keys = OFF")
+                connection.exec_driver_sql("BEGIN IMMEDIATE")
+                run_migrations_with_connection(connection)
+                if connection.exec_driver_sql("PRAGMA foreign_key_check").first() is not None:
+                    raise RuntimeError("SQLite migration would leave broken foreign keys.")
+        else:
+            run_migrations_with_connection(connection)
 
 
 def run_migrations_with_connection(connection: Connection) -> None:

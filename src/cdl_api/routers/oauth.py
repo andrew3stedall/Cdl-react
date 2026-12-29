@@ -19,7 +19,7 @@ from cdl_api.database import build_session_factory
 from cdl_api.repositories.oauth import build_oauth_repository
 from cdl_api.routers.auth import require_authenticated_session
 from cdl_api.services.oauth import OAuthError, OAuthService
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 
 router = APIRouter(tags=["oauth"])
 _CONSENT_COOKIE = "cdl_oauth_consent"
@@ -39,7 +39,9 @@ def get_oauth_service(settings: Settings = Depends(get_settings)) -> OAuthServic
     if not settings.oauth_signing_secret:
         raise HTTPException(status_code=503, detail="OAuth is not configured.")
     session_factory = (
-        build_session_factory(settings) if settings.repository_mode == "postgres" else None
+        build_session_factory(settings)
+        if settings.repository_mode in SQL_REPOSITORY_MODES
+        else None
     )
     repository = build_oauth_repository(settings.repository_mode, session_factory)
     return OAuthService(repository, settings.oauth_issuer_url, settings.oauth_signing_secret)

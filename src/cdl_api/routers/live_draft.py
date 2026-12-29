@@ -15,15 +15,15 @@ from cdl_api.contracts.session import SessionUser
 from cdl_api.database import build_session_factory
 from cdl_api.routers.auth import require_authenticated_session
 from cdl_api.services.live_draft import LiveDraftError, LiveDraftService
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 
 router = APIRouter(prefix="/live-draft", tags=["live-draft"])
 
 
 def get_live_draft_service(settings: Settings = Depends(get_settings)) -> LiveDraftService:
-    if settings.repository_mode != "postgres":
+    if settings.repository_mode not in SQL_REPOSITORY_MODES:
         raise HTTPException(
-            status_code=503, detail="Persistent live draft requires PostgreSQL mode."
+            status_code=503, detail="Persistent live draft requires SQL repository mode."
         )
     return LiveDraftService(build_session_factory(settings))
 

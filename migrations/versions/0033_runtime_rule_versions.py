@@ -26,22 +26,35 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.UniqueConstraint("season_id", "version", name="uq_rule_version_season_number"),
     )
-    op.execute(
-        """
-        CREATE FUNCTION reject_rule_version_mutation() RETURNS trigger AS $$
-        BEGIN
-            RAISE EXCEPTION 'league season rule versions are immutable';
-        END;
-        $$ LANGUAGE plpgsql
-        """
-    )
-    op.execute(
-        """
-        CREATE TRIGGER trg_rule_versions_immutable
-        BEFORE UPDATE OR DELETE ON league_season_rule_versions
-        FOR EACH ROW EXECUTE FUNCTION reject_rule_version_mutation()
-        """
-    )
+    sqlite = op.get_context().dialect.name == "sqlite"
+    if sqlite:
+        for action in ("UPDATE", "DELETE"):
+            op.execute(
+                f"""
+                CREATE TRIGGER trg_rule_versions_no_{action.lower()}
+                BEFORE {action} ON league_season_rule_versions
+                BEGIN
+                    SELECT RAISE(ABORT, 'league season rule versions are immutable');
+                END
+                """
+            )
+    else:
+        op.execute(
+            """
+            CREATE FUNCTION reject_rule_version_mutation() RETURNS trigger AS $$
+            BEGIN
+                RAISE EXCEPTION 'league season rule versions are immutable';
+            END;
+            $$ LANGUAGE plpgsql
+            """
+        )
+        op.execute(
+            """
+            CREATE TRIGGER trg_rule_versions_immutable
+            BEFORE UPDATE OR DELETE ON league_season_rule_versions
+            FOR EACH ROW EXECUTE FUNCTION reject_rule_version_mutation()
+            """
+        )
     op.create_table(
         "league_season_rule_state",
         sa.Column("season_id", sa.String(length=64), sa.ForeignKey("seasons.id"), primary_key=True),
@@ -54,23 +67,21 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
     )
 
-    op.add_column(
-        "team_selection_lineup_slots",
-        sa.Column(
-            "rule_version_id",
-            sa.String(length=96),
-            sa.ForeignKey("league_season_rule_versions.id"),
-            nullable=True,
-        ),
-    )
+    with op.batch_alter_table("team_selection_lineup_slots") as batch:
+        batch.add_column(sa.Column("rule_version_id", sa.String(length=96), nullable=True))
+        batch.create_foreign_key(
+            "team_selection_lineup_slots_rule_version_id_fkey",
+            "league_season_rule_versions",
+            ["rule_version_id"],
+            ["id"],
+        )
 
     # This first snapshot records only accepted, currently implemented rules.
     # Unresolved bonus, captain-absence, and playoff-tie policies are marked as
     # unavailable rather than assigned guessed values.
     # Execute the immutable JSON literal as driver SQL: SQLAlchemy text()
     # otherwise interprets JSON colons followed by numbers as bind parameters.
-    op.get_bind().exec_driver_sql(
-        """
+    initial_snapshot = """
         INSERT INTO league_season_rule_versions
             (id, season_id, version, config_json, source_decision_version, created_at)
         SELECT
@@ -80,7 +91,9 @@ def upgrade() -> None:
         FROM seasons AS s
         WHERE s.id = 'season-cdl-2026-27'
         """
-    )
+    if sqlite:
+        initial_snapshot = initial_snapshot.replace("::json", "")
+    op.get_bind().exec_driver_sql(initial_snapshot)
     op.execute(
         """
         INSERT INTO league_season_rule_state (season_id, active_version_id, updated_at)
@@ -91,8 +104,16 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("DROP TRIGGER trg_rule_versions_immutable ON league_season_rule_versions")
-    op.execute("DROP FUNCTION reject_rule_version_mutation()")
-    op.drop_column("team_selection_lineup_slots", "rule_version_id")
+    if op.get_context().dialect.name == "sqlite":
+        op.execute("DROP TRIGGER trg_rule_versions_no_update")
+        op.execute("DROP TRIGGER trg_rule_versions_no_delete")
+    else:
+        op.execute("DROP TRIGGER trg_rule_versions_immutable ON league_season_rule_versions")
+        op.execute("DROP FUNCTION reject_rule_version_mutation()")
+    with op.batch_alter_table("team_selection_lineup_slots") as batch:
+        batch.drop_constraint(
+            "team_selection_lineup_slots_rule_version_id_fkey", type_="foreignkey"
+        )
+        batch.drop_column("rule_version_id")
     op.drop_table("league_season_rule_state")
     op.drop_table("league_season_rule_versions")

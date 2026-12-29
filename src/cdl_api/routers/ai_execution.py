@@ -18,7 +18,7 @@ from cdl_api.routers.auth import require_authenticated_session
 from cdl_api.routers.oauth import get_oauth_service
 from cdl_api.services.ai_execution import AIExecutionPolicy
 from cdl_api.services.oauth import OAuthService
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 
 router = APIRouter(tags=["ai-execution"])
 _CSRF_COOKIE = "cdl_ai_approval_csrf"
@@ -35,7 +35,11 @@ class ApprovalDecision(BaseModel):
 
 
 def get_ai_execution_policy(settings: Settings = Depends(get_settings)) -> AIExecutionPolicy:
-    factory = build_session_factory(settings) if settings.repository_mode == "postgres" else None
+    factory = (
+        build_session_factory(settings)
+        if settings.repository_mode in SQL_REPOSITORY_MODES
+        else None
+    )
     repository = build_ai_execution_repository(settings.repository_mode, factory)
     return AIExecutionPolicy(repository)
 

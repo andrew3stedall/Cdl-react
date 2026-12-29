@@ -9,7 +9,7 @@ from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
 from cdl_api.contracts.common import ApiErrorResponse, ErrorCode
 from cdl_api.services.auth import AuthenticationService
-from cdl_api.settings import Settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings
 
 _PUBLIC_AUTH_PATHS = {
     "/health",
@@ -85,7 +85,7 @@ def build_staging_access_middleware(
                     content=error.model_dump(),
                 )
             if (
-                settings.repository_mode == "postgres"
+                settings.repository_mode in SQL_REPOSITORY_MODES
                 and membership_repository is not None
                 and not path_is_onboarding(request.url.path, settings.api_prefix)
             ):

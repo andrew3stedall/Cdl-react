@@ -10,6 +10,8 @@ from sqlalchemy import JSON, Column, DateTime, MetaData, String, Table, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from cdl_api.settings import SQL_REPOSITORY_MODES
+
 metadata = MetaData()
 execution_grants = Table(
     "ai_execution_grants",
@@ -513,8 +515,8 @@ _memory_repository = InMemoryAIExecutionRepository()
 def build_ai_execution_repository(
     repository_mode: str, session_factory: Callable[[], Session] | None = None
 ) -> InMemoryAIExecutionRepository | PostgreSQLAIExecutionRepository:
-    if repository_mode == "postgres":
+    if repository_mode in SQL_REPOSITORY_MODES:
         if session_factory is None:
-            raise ValueError("PostgreSQL AI execution persistence requires a session factory.")
+            raise ValueError("Persistent AI execution requires a session factory.")
         return PostgreSQLAIExecutionRepository(session_factory)
     return _memory_repository

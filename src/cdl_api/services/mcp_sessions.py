@@ -9,6 +9,8 @@ import sqlalchemy as sa
 from sqlalchemy import Column, MetaData, String, Table, select
 from sqlalchemy.orm import Session
 
+from cdl_api.settings import SQL_REPOSITORY_MODES
+
 metadata = MetaData()
 mcp_sessions = Table(
     "mcp_transport_sessions",
@@ -98,8 +100,8 @@ _memory_store = InMemoryMCPSessionStore()
 def get_mcp_session_store(
     repository_mode: str, session_factory: Callable[[], Session] | None = None
 ) -> InMemoryMCPSessionStore | PostgreSQLMCPSessionStore:
-    if repository_mode == "postgres":
+    if repository_mode in SQL_REPOSITORY_MODES:
         if session_factory is None:
-            raise ValueError("PostgreSQL MCP sessions require a session factory.")
+            raise ValueError("Persistent MCP sessions require a session factory.")
         return PostgreSQLMCPSessionStore(session_factory)
     return _memory_store

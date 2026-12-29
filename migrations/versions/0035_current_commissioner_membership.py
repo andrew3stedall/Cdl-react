@@ -22,9 +22,21 @@ def upgrade() -> None:
     # Restrict the capability to the configured canonical reviewer identity,
     # whose persisted user record explicitly has commissioner/admin authority.
     # Only promote a manager membership; do not rewrite another scoped role.
+    if op.get_context().dialect.name == "sqlite":
+        role_check = """
+            EXISTS (
+                SELECT 1 FROM json_each(app_user.roles) AS role
+                WHERE role.value IN ('commissioner', 'admin')
+            )
+        """
+    else:
+        role_check = """
+            app_user.roles::jsonb @> '["commissioner"]'::jsonb
+            OR app_user.roles::jsonb @> '["admin"]'::jsonb
+        """
     op.execute(
         sa.text(
-            """
+            f"""
         UPDATE league_memberships AS membership
         SET role = 'commissioner'
         FROM managers AS manager
@@ -33,11 +45,8 @@ def upgrade() -> None:
           AND membership.league_id = :league_id
           AND membership.role = 'manager'
           AND lower(app_user.email) = :commissioner_email
-          AND (
-              app_user.roles::jsonb @> '["commissioner"]'::jsonb
-              OR app_user.roles::jsonb @> '["admin"]'::jsonb
-        )
-        """
+          AND ({role_check})
+        """  # noqa: S608 -- fixed dialect-specific SQL
         ).bindparams(league_id=CURRENT_LEAGUE_ID, commissioner_email=COMMISSIONER_EMAIL)
     )
 

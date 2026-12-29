@@ -3,10 +3,10 @@
 from collections.abc import Callable
 
 from sqlalchemy import JSON, Boolean, Column, MetaData, String, Table, select
-from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.orm import Session
 
 from cdl_api.contracts.theme import ThemeColourVariants, UserPreferences
+from cdl_api.database import upsert_insert
 
 metadata = MetaData()
 
@@ -136,82 +136,15 @@ class PostgreSQLUserPreferenceRepository:
         )
 
     def save_for_user(self, user_id: str, preferences: UserPreferences) -> UserPreferences:
-        statement = postgres_insert(user_preferences_table).values(
-            user_id=user_id,
-            theme_preset=preferences.theme_preset,
-            attack_direction=preferences.attack_direction,
-            fdr_scale=preferences.fdr_scale,
-            fdr_scale_reversed=preferences.fdr_scale_reversed,
-            fdr_display_mode=preferences.fdr_display_mode,
-            position_colour_scale=preferences.position_colour_scale,
-            position_colour_mode=preferences.position_colour_mode,
-            position_custom_gkp=preferences.position_custom_gkp,
-            position_custom_def=preferences.position_custom_def,
-            position_custom_mid=preferences.position_custom_mid,
-            position_custom_fwd=preferences.position_custom_fwd,
-            metric_colour_scale=preferences.metric_colour_scale,
-            metric_colour_scale_reversed=preferences.metric_colour_scale_reversed,
-            metric_custom_1=preferences.metric_custom_1,
-            metric_custom_2=preferences.metric_custom_2,
-            metric_custom_3=preferences.metric_custom_3,
-            metric_custom_4=preferences.metric_custom_4,
-            metric_custom_5=preferences.metric_custom_5,
-            result_win_colour=preferences.result_win_colour,
-            result_draw_colour=preferences.result_draw_colour,
-            result_loss_colour=preferences.result_loss_colour,
-            light_theme_colour=preferences.light_theme_colour,
-            dark_theme_colour=preferences.dark_theme_colour,
-            primary_theme_colour=preferences.primary_theme_colour,
-            secondary_theme_colour=preferences.secondary_theme_colour,
-            tertiary_theme_colour=preferences.tertiary_theme_colour,
-            quaternary_theme_colour=preferences.quaternary_theme_colour,
-            theme_colour_variants=preferences.theme_colour_variants.model_dump(mode="json"),
-            fdr_custom_min=preferences.fdr_custom_min,
-            fdr_custom_second=preferences.fdr_custom_second,
-            fdr_custom_mid=preferences.fdr_custom_mid,
-            fdr_custom_fourth=preferences.fdr_custom_fourth,
-            fdr_custom_max=preferences.fdr_custom_max,
-        )
-        statement = statement.on_conflict_do_update(
-            index_elements=[user_preferences_table.c.user_id],
-            set_={
-                "theme_preset": preferences.theme_preset,
-                "attack_direction": preferences.attack_direction,
-                "fdr_scale": preferences.fdr_scale,
-                "fdr_scale_reversed": preferences.fdr_scale_reversed,
-                "fdr_display_mode": preferences.fdr_display_mode,
-                "position_colour_scale": preferences.position_colour_scale,
-                "position_colour_mode": preferences.position_colour_mode,
-                "position_custom_gkp": preferences.position_custom_gkp,
-                "position_custom_def": preferences.position_custom_def,
-                "position_custom_mid": preferences.position_custom_mid,
-                "position_custom_fwd": preferences.position_custom_fwd,
-                "metric_colour_scale": preferences.metric_colour_scale,
-                "metric_colour_scale_reversed": preferences.metric_colour_scale_reversed,
-                "metric_custom_1": preferences.metric_custom_1,
-                "metric_custom_2": preferences.metric_custom_2,
-                "metric_custom_3": preferences.metric_custom_3,
-                "metric_custom_4": preferences.metric_custom_4,
-                "metric_custom_5": preferences.metric_custom_5,
-                "result_win_colour": preferences.result_win_colour,
-                "result_draw_colour": preferences.result_draw_colour,
-                "result_loss_colour": preferences.result_loss_colour,
-                "light_theme_colour": preferences.light_theme_colour,
-                "dark_theme_colour": preferences.dark_theme_colour,
-                "primary_theme_colour": preferences.primary_theme_colour,
-                "secondary_theme_colour": preferences.secondary_theme_colour,
-                "tertiary_theme_colour": preferences.tertiary_theme_colour,
-                "quaternary_theme_colour": preferences.quaternary_theme_colour,
-                "theme_colour_variants": preferences.theme_colour_variants.model_dump(mode="json"),
-                "fdr_custom_min": preferences.fdr_custom_min,
-                "fdr_custom_second": preferences.fdr_custom_second,
-                "fdr_custom_mid": preferences.fdr_custom_mid,
-                "fdr_custom_fourth": preferences.fdr_custom_fourth,
-                "fdr_custom_max": preferences.fdr_custom_max,
-            },
-        )
-
         with self._session_factory() as session:
+            values = preferences.model_dump(mode="json")
+            statement = (
+                upsert_insert(session, user_preferences_table)
+                .values(user_id=user_id, **values)
+                .on_conflict_do_update(
+                    index_elements=[user_preferences_table.c.user_id], set_=values
+                )
+            )
             session.execute(statement)
             session.commit()
 

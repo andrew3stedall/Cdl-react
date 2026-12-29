@@ -10,6 +10,8 @@ This follows #60 and #61 in milestone #76.
 
 Active implementation feature for issue #62.
 
+The factory now supports `memory`, `postgres`, and file-backed `sqlite`. See the [private host runbook](../../runbooks/tailscale-sqlite.md) for the current SQLite settings and migration procedure.
+
 Parent coordinator: #75
 Parent milestone: #76
 Depends on: #61

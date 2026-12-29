@@ -10,13 +10,13 @@ from cdl_api.fpl_client import FplApiClient
 from cdl_api.repositories.postgres_fpl_data import PostgreSQLFplDataRepository
 from cdl_api.services.fpl_data_service import FplDataService
 from cdl_api.services.fpl_settlement import FplSettlementService
-from cdl_api.settings import Settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings
 
 
 def main() -> None:
     settings = Settings()
-    if settings.repository_mode != "postgres":
-        raise RuntimeError("Official FPL refresh requires PostgreSQL repository mode.")
+    if settings.repository_mode not in SQL_REPOSITORY_MODES:
+        raise RuntimeError("Official FPL refresh requires SQL repository mode.")
 
     session_factory = build_session_factory(settings)
     service = FplDataService(

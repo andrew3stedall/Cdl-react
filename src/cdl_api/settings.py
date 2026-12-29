@@ -6,7 +6,8 @@ from typing import Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-RepositoryMode = Literal["memory", "postgres"]
+RepositoryMode = Literal["memory", "postgres", "sqlite"]
+SQL_REPOSITORY_MODES = frozenset({"postgres", "sqlite"})
 DEFAULT_DEVELOPMENT_LOGIN_SECRET = "demo-login-secret"
 
 

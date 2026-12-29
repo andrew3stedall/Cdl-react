@@ -12,17 +12,9 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "league_invites",
-        sa.Column("team_id", sa.String(length=64), nullable=True),
-    )
-    op.create_foreign_key(
-        "fk_league_invites_team_id",
-        "league_invites",
-        "draft_teams",
-        ["team_id"],
-        ["id"],
-    )
+    with op.batch_alter_table("league_invites") as batch:
+        batch.add_column(sa.Column("team_id", sa.String(length=64), nullable=True))
+        batch.create_foreign_key("fk_league_invites_team_id", "draft_teams", ["team_id"], ["id"])
     op.create_index(
         "ix_league_invites_team_id",
         "league_invites",
@@ -32,5 +24,6 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_index("ix_league_invites_team_id", table_name="league_invites")
-    op.drop_constraint("fk_league_invites_team_id", "league_invites", type_="foreignkey")
-    op.drop_column("league_invites", "team_id")
+    with op.batch_alter_table("league_invites") as batch:
+        batch.drop_constraint("fk_league_invites_team_id", type_="foreignkey")
+        batch.drop_column("team_id")

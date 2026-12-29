@@ -38,7 +38,7 @@ from cdl_api.routers.auth import (
 from cdl_api.services.auth import AuthenticationService
 from cdl_api.services.live_draft import LiveDraftError
 from cdl_api.services.squad import SquadManagementService, SquadValidationError
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 from cdl_api.staging_draft_seed import UnassignedManagerContextError
 
 router = APIRouter(tags=["squad-management"])
@@ -48,7 +48,7 @@ def get_squad_service(
     settings: Settings = Depends(get_settings),
     user: SessionUser | None = Depends(get_optional_authenticated_session),
 ) -> SquadManagementService:
-    if settings.repository_mode == "postgres":
+    if settings.repository_mode in SQL_REPOSITORY_MODES:
         try:
             return SquadManagementService(
                 PostgreSQLSquadRepository(

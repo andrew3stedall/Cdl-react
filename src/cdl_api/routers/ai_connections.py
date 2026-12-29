@@ -20,7 +20,7 @@ from cdl_api.services.ai_connection_diagnostics import (
     AIConnectionNotFoundError,
 )
 from cdl_api.services.ai_execution import AIExecutionPolicy
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 
 router = APIRouter(tags=["ai-connections"])
 _NO_STORE = {"Cache-Control": "no-store"}
@@ -41,7 +41,11 @@ def get_ai_connection_diagnostics(
         raise HTTPException(status_code=404, detail="AI connections are disabled.")
     if not settings.oauth_signing_secret:
         raise HTTPException(status_code=503, detail="OAuth is not configured.")
-    factory = build_session_factory(settings) if settings.repository_mode == "postgres" else None
+    factory = (
+        build_session_factory(settings)
+        if settings.repository_mode in SQL_REPOSITORY_MODES
+        else None
+    )
     execution = build_ai_execution_repository(settings.repository_mode, factory)
     return AIConnectionDiagnosticsService(
         connections=build_oauth_repository(settings.repository_mode, factory),

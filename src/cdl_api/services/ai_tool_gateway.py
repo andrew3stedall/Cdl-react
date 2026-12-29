@@ -10,7 +10,7 @@ from cdl_api.ai_tools.registry import ToolDefinition, ToolRisk, ToolRole
 from cdl_api.repositories.factory import build_repositories
 from cdl_api.services.ai_execution import AIExecutionPolicy
 from cdl_api.services.preferences import UserPreferenceService
-from cdl_api.settings import Settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings
 
 
 class ToolDispatcher(Protocol):
@@ -106,7 +106,7 @@ class ExistingServiceDispatcher:
             from cdl_api.services.team_selection import FixtureSummaryService, TeamSelectionService
             from cdl_api.staging_draft_seed import UnassignedManagerContextError
 
-            if self.settings.repository_mode == "postgres":
+            if self.settings.repository_mode in SQL_REPOSITORY_MODES:
                 factory = build_session_factory(self.settings)
                 try:
                     squad_repository = PostgreSQLSquadRepository(factory, user_id=user_id)
@@ -203,7 +203,7 @@ class ExistingServiceDispatcher:
 
             repository = (
                 PostgreSQLFixtureDifficultyRepository(build_session_factory(self.settings))
-                if self.settings.repository_mode == "postgres"
+                if self.settings.repository_mode in SQL_REPOSITORY_MODES
                 else FixtureDifficultyRepository()
             )
             filters = FixtureDifficultyFilters.model_validate(arguments)
@@ -224,12 +224,12 @@ class ExistingServiceDispatcher:
 
             repository = (
                 PostgreSQLDashboardMetricRepository(build_session_factory(self.settings))
-                if self.settings.repository_mode == "postgres"
+                if self.settings.repository_mode in SQL_REPOSITORY_MODES
                 else DashboardRepository()
             )
             return MetricCatalogService(repository).list_metrics()
         if name in {"get_my_watchlist", "get_player_ownership_history"}:
-            if self.settings.repository_mode != "postgres":
+            if self.settings.repository_mode not in SQL_REPOSITORY_MODES:
                 raise NotImplementedError("Private scouting reads require PostgreSQL storage.")
             from cdl_api.database import build_session_factory
             from cdl_api.repositories.private_scouting import PrivateScoutingRepository
@@ -242,7 +242,7 @@ class ExistingServiceDispatcher:
                 return repository.list_watchlist()
             return repository.ownership_history(str(arguments["player_id"]))
         if name == "update_my_watchlist":
-            if self.settings.repository_mode != "postgres":
+            if self.settings.repository_mode not in SQL_REPOSITORY_MODES:
                 raise NotImplementedError("Private scouting writes require PostgreSQL storage.")
             from cdl_api.contracts.scouting import ScoutingNoteUpdate
             from cdl_api.database import build_session_factory
@@ -299,7 +299,7 @@ class ExistingServiceDispatcher:
                 raise LookupError("Free-agency draw not found.")
             return results
         if name == "get_live_draft_room":
-            if self.settings.repository_mode != "postgres":
+            if self.settings.repository_mode not in SQL_REPOSITORY_MODES:
                 raise NotImplementedError("Live draft reads require PostgreSQL storage.")
             from cdl_api.database import build_session_factory
             from cdl_api.services.live_draft import LiveDraftService
@@ -541,7 +541,7 @@ class ExistingServiceDispatcher:
     def _manager_context(self, user_id: str) -> tuple[Any, Any, Any]:
         """Build user-bound squad and selection services without session-cookie dependencies."""
         repositories = build_repositories(self.settings)
-        if self.settings.repository_mode == "postgres":
+        if self.settings.repository_mode in SQL_REPOSITORY_MODES:
             from cdl_api.database import build_session_factory
             from cdl_api.repositories.postgres_squad_repository import PostgreSQLSquadRepository
             from cdl_api.repositories.postgres_team_selection import (
@@ -567,7 +567,7 @@ class ExistingServiceDispatcher:
         )
 
     def _require_actor_scoped_storage(self) -> None:
-        if self.settings.repository_mode != "postgres":
+        if self.settings.repository_mode not in SQL_REPOSITORY_MODES:
             raise NotImplementedError(
                 "AI consequential tools require actor-scoped PostgreSQL storage."
             )
@@ -576,7 +576,7 @@ class ExistingServiceDispatcher:
         return self._manager_context(user_id)[0]
 
     def _loan_service(self, user_id: str) -> Any:
-        if self.settings.repository_mode != "postgres":
+        if self.settings.repository_mode not in SQL_REPOSITORY_MODES:
             raise NotImplementedError("Loan reads require PostgreSQL storage.")
         from cdl_api.database import build_session_factory
         from cdl_api.repositories.loans import PostgreSQLLoanRepository
@@ -599,7 +599,7 @@ class ExistingServiceDispatcher:
         )
 
     def _free_agency_service(self, user_id: str) -> Any:
-        if self.settings.repository_mode != "postgres":
+        if self.settings.repository_mode not in SQL_REPOSITORY_MODES:
             raise NotImplementedError("Free-agency reads require PostgreSQL storage.")
         from cdl_api.database import build_session_factory
         from cdl_api.repositories.free_agency_draws import PostgreSQLFreeAgencyDrawRepository
@@ -622,7 +622,7 @@ class ExistingServiceDispatcher:
         )
 
     def _fpl_service(self) -> Any:
-        if self.settings.repository_mode != "postgres":
+        if self.settings.repository_mode not in SQL_REPOSITORY_MODES:
             raise NotImplementedError("FPL cache reads require PostgreSQL storage.")
         from cdl_api.database import build_session_factory
         from cdl_api.fpl_client import FplApiClient
@@ -650,13 +650,13 @@ class ExistingServiceDispatcher:
         )
         from cdl_api.services.dashboard_service import WidgetQueryService
 
-        if self.settings.repository_mode == "postgres":
+        if self.settings.repository_mode in SQL_REPOSITORY_MODES:
             factory = build_session_factory(self.settings)
             config_repo = PostgreSQLDashboardConfigRepository(factory)
             query_repo = PostgreSQLDashboardSnapshotRepository(factory)
         else:
             config_repo = query_repo = DashboardRepository()
-        if self.settings.repository_mode == "postgres":
+        if self.settings.repository_mode in SQL_REPOSITORY_MODES:
             widget = config_repo.get_widget(str(arguments["widget_id"]))
         else:
             from cdl_api.services.dashboard_service import DashboardService

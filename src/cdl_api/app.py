@@ -1,7 +1,12 @@
 """FastAPI application foundation."""
 
-from fastapi import FastAPI
+from sqlite3 import SQLITE_BUSY, SQLITE_LOCKED
 
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
+
+from cdl_api.contracts.common import ApiErrorResponse, ErrorCode
 from cdl_api.repositories.factory import build_repositories
 from cdl_api.routers.ai_connections import router as ai_connections_router
 from cdl_api.routers.ai_execution import router as ai_execution_router
@@ -32,9 +37,22 @@ from cdl_api.staging_access import build_staging_access_middleware
 from cdl_api.static_frontend import mount_static_frontend
 
 
+async def _sqlite_operational_error(_request: Request, exc: OperationalError) -> JSONResponse:
+    primary_error_code = getattr(exc.orig, "sqlite_errorcode", 0) & 0xFF
+    if primary_error_code not in {SQLITE_BUSY, SQLITE_LOCKED}:
+        raise exc
+    error = ApiErrorResponse(
+        code=ErrorCode.SERVER_ERROR,
+        message="The local database is busy. Retry the request.",
+    )
+    return JSONResponse(status_code=503, content=error.model_dump())
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name)
+    if settings.repository_mode == "sqlite":
+        app.add_exception_handler(OperationalError, _sqlite_operational_error)
     if settings.is_protected_environment:
         settings.validate_protected_environment()
         if settings.environment == "staging":

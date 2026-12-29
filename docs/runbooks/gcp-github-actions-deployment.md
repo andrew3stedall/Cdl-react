@@ -4,6 +4,8 @@
 
 This runbook explains how GitHub Actions connects to the CDL React staging project and how the first single-service staging environment progresses from an unapplied Terraform design to a reviewable Cloud Run URL.
 
+The [private Tailscale deployment](tailscale-sqlite.md) runs independently. Automatic staging rollouts, fallback deployments, database requests, and mock draft resets require the GitHub repository variable `CDL_ENABLE_GCP_AUTO_ROLLOUT=true`.
+
 Use this with:
 
 - `docs/runbooks/gcp-bootstrap-setup.md`

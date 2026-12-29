@@ -32,7 +32,7 @@ def run_migrations() -> None:
 
 
 def verify_schema_head(config: Config, database_url: str) -> None:
-    """Fail the job unless PostgreSQL reports every checked-in Alembic head."""
+    """Fail the job unless the database reports every checked-in Alembic head."""
     expected_heads = set(ScriptDirectory.from_config(config).get_heads())
     engine = create_engine(database_url, pool_pre_ping=True)
     try:

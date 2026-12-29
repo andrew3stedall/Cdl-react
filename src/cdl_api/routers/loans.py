@@ -18,7 +18,7 @@ from cdl_api.routers.auth import require_authenticated_session
 from cdl_api.routers.squad import require_manager_session, require_trade_approval_session
 from cdl_api.services.live_draft import LiveDraftError
 from cdl_api.services.loans import LoanService
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 from cdl_api.staging_draft_seed import UnassignedManagerContextError
 
 router = APIRouter(prefix="/loans", tags=["loans"])
@@ -28,7 +28,7 @@ def get_loan_service(
     user: SessionUser = Depends(require_authenticated_session),
     settings: Settings = Depends(get_settings),
 ) -> LoanService:
-    if settings.repository_mode != "postgres":
+    if settings.repository_mode not in SQL_REPOSITORY_MODES:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Persistent loans require PostgreSQL repository mode.",

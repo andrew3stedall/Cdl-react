@@ -4,6 +4,8 @@
 
 Accepted for first production implementation.
 
+Private self-hosted CDL instances use [the Tailscale and SQLite deployment](tailscale-sqlite-adr.md).
+
 Issue: #60
 Coordinator: #75
 Milestone issue: #76
@@ -68,7 +70,7 @@ Schema migrations and historical import jobs must remain separate. Historical im
 | AlloyDB | More operational capability and cost than required for the first production footprint. |
 | Spanner | Unnecessary scale and complexity for expected early usage. |
 | BigQuery-first storage | Useful for later analytics, but not a transactional application store. |
-| SQLite-only workflow | Insufficient production parity for PostgreSQL constraints, migrations, and concurrency. |
+| SQLite-only workflow | Insufficient parity for deployments that use PostgreSQL. Private single-host deployments can use SQLite. |
 | Manual SQL changes | Lacks reviewable migration history and release gating. |
 
 ## Consequences

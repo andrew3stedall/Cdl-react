@@ -37,7 +37,7 @@ from cdl_api.services.league_service import (
     LeagueReadRepository,
     LeagueTableService,
 )
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 
 router = APIRouter(prefix="/league", tags=["league"])
 
@@ -241,7 +241,7 @@ def get_fixture_squad_repository(
     settings: Settings = Depends(get_settings),
     user: SessionUser | None = Depends(get_optional_authenticated_session),
 ) -> SquadRepository:
-    if settings.repository_mode == "postgres":
+    if settings.repository_mode in SQL_REPOSITORY_MODES:
         return PostgreSQLSquadRepository(
             build_session_factory(settings),
             user_id=user.id if user is not None else None,
@@ -253,7 +253,7 @@ def get_fixture_team_selection_repository(
     settings: Settings = Depends(get_settings),
     user: SessionUser | None = Depends(get_optional_authenticated_session),
 ) -> InMemoryTeamSelectionRepository:
-    if settings.repository_mode == "postgres":
+    if settings.repository_mode in SQL_REPOSITORY_MODES:
         return LiveAwarePostgreSQLTeamSelectionRepository(
             build_session_factory(settings),
             user_id=user.id if user is not None else None,

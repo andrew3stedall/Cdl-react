@@ -14,7 +14,7 @@ from cdl_api.database import build_session_factory
 from cdl_api.repositories.fdr_repository import FixtureDifficultyRepository
 from cdl_api.repositories.postgres_fdr import PostgreSQLFixtureDifficultyRepository
 from cdl_api.services.fdr_service import FixtureDifficultyDataRepository, FixtureDifficultyService
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 
 router = APIRouter(prefix="/fdr", tags=["fdr"])
 
@@ -22,7 +22,7 @@ router = APIRouter(prefix="/fdr", tags=["fdr"])
 def get_fdr_repository(
     settings: Settings = Depends(get_settings),
 ) -> FixtureDifficultyDataRepository:
-    if settings.repository_mode == "postgres":
+    if settings.repository_mode in SQL_REPOSITORY_MODES:
         return PostgreSQLFixtureDifficultyRepository(build_session_factory(settings))
     return FixtureDifficultyRepository()
 

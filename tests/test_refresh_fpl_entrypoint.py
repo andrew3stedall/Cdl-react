@@ -99,12 +99,12 @@ def test_refresh_entrypoint_rejects_empty_official_fixture_data(
         refresh_module.main()
 
 
-def test_refresh_entrypoint_requires_postgresql(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_refresh_entrypoint_requires_sql(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         refresh_module,
         "Settings",
         lambda: SimpleNamespace(repository_mode="memory"),
     )
 
-    with pytest.raises(RuntimeError, match="requires PostgreSQL repository mode"):
+    with pytest.raises(RuntimeError, match="requires SQL repository mode"):
         refresh_module.main()

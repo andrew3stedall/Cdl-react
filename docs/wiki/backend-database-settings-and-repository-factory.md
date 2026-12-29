@@ -15,9 +15,9 @@ This is backend composition work only. It does not add PostgreSQL-backed domain 
 | Environment variable | Purpose |
 | --- | --- |
 | `CDL_REPOSITORY_MODE` | Selects the repository implementation mode. Defaults to `memory`. |
-| `CDL_DATABASE_URL` | Server-side database URL for future PostgreSQL-backed repositories. |
-| `CDL_DATABASE_POOL_SIZE` | Base pool size for future database engine construction. |
-| `CDL_DATABASE_MAX_OVERFLOW` | Overflow connection allowance for future database engine construction. |
+| `CDL_DATABASE_URL` | Server-side PostgreSQL or file-backed SQLite URL. |
+| `CDL_DATABASE_POOL_SIZE` | Base database pool size. |
+| `CDL_DATABASE_MAX_OVERFLOW` | Overflow connection allowance. |
 | `CDL_ENVIRONMENT` | Runtime environment name. |
 
 ## Repository modes
@@ -25,21 +25,14 @@ This is backend composition work only. It does not add PostgreSQL-backed domain 
 | Mode | Behaviour |
 | --- | --- |
 | `memory` | Uses existing in-memory repositories and preserves current API behaviour. |
-| `postgres` | Reserved for follow-up PostgreSQL-backed repositories and fails clearly until they are implemented. |
+| `postgres` | Uses SQL repositories backed by PostgreSQL. |
+| `sqlite` | Uses SQL repositories backed by a local SQLite file. See the [Tailscale setup](../runbooks/tailscale-sqlite.md). |
 
 ## Factory boundary
 
 Routes should depend on services. Services should depend on repositories. Repository construction should happen through the factory rather than inside route handlers.
 
-Current implemented factory output:
-
-```text
-RepositoryBundle
-  users -> InMemoryUserRepository
-  sessions -> InMemorySessionRepository
-```
-
-Future issues should extend this factory instead of bypassing it.
+The factory assembles the configured `RepositoryBundle`, including user, session, preference, league, squad, and lineup repositories.
 
 ## Handoff
 

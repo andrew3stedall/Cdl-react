@@ -1,0 +1,15 @@
+[Unit]
+Description=Castle Draft League for the tailnet
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/.local/share/cdl-react/app
+EnvironmentFile=%h/.config/cdl-react/tailscale.env
+ExecStartPre=%h/.local/share/cdl-react/app/.venv/bin/python -m cdl_api.migrate
+ExecStart=%h/.local/share/cdl-react/app/.venv/bin/python -m uvicorn cdl_api.app:app --host 127.0.0.1 --port 8200 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target

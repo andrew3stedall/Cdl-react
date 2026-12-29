@@ -45,7 +45,8 @@ jobs:
     name: Execute controlled staging database operation
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || inputs.confirm_database_jobs_applied == true)
+      ((vars.CDL_ENABLE_GCP_AUTO_ROLLOUT == 'true' && github.event_name == 'push') ||
+      inputs.confirm_database_jobs_applied == true)
     runs-on: ubuntu-latest
     environment: staging
 

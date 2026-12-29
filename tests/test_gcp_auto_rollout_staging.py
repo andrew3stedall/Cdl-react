@@ -13,6 +13,7 @@ def test_auto_rollout_is_staging_only_and_failure_closed() -> None:
     for phrase in (
         "GCP Auto Rollout Staging",
         "github.ref == 'refs/heads/main'",
+        "vars.CDL_ENABLE_GCP_AUTO_ROLLOUT == 'true'",
         'test "${PROJECT_ID}" = "cdl-react-staging-ast"',
         "google-github-actions/auth@v3",
         "docker buildx build",

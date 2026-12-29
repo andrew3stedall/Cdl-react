@@ -7,7 +7,7 @@ from cdl_api.contracts.session import SessionUser
 from cdl_api.database import build_session_factory
 from cdl_api.repositories.private_scouting import PrivateScoutingRepository
 from cdl_api.routers.squad import require_manager_session
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 from cdl_api.staging_draft_seed import (
     LEAGUE_ID,
     UnassignedManagerContextError,
@@ -21,7 +21,7 @@ def get_scouting_repository(
     user: SessionUser = Depends(require_manager_session),
     settings: Settings = Depends(get_settings),
 ) -> PrivateScoutingRepository:
-    if settings.repository_mode != "postgres":
+    if settings.repository_mode not in SQL_REPOSITORY_MODES:
         raise HTTPException(status_code=503, detail="Private scouting requires persistent storage.")
     factory = build_session_factory(settings)
     try:

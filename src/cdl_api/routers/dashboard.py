@@ -30,7 +30,7 @@ from cdl_api.services.dashboard_service import (
     MetricCatalogService,
     WidgetQueryService,
 )
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
@@ -80,7 +80,7 @@ class DashboardQueryRepository(Protocol):
 def get_dashboard_config_repository(
     settings: Settings = Depends(get_settings),
 ) -> DashboardConfigRepository:
-    if settings.repository_mode == "postgres":
+    if settings.repository_mode in SQL_REPOSITORY_MODES:
         return PostgreSQLDashboardConfigRepository(build_session_factory(settings))
     return _dashboard_service
 
@@ -88,7 +88,7 @@ def get_dashboard_config_repository(
 def get_dashboard_metric_repository(
     settings: Settings = Depends(get_settings),
 ) -> DashboardMetricRepository:
-    if settings.repository_mode == "postgres":
+    if settings.repository_mode in SQL_REPOSITORY_MODES:
         return PostgreSQLDashboardMetricRepository(build_session_factory(settings))
     return DashboardRepository()
 
@@ -96,7 +96,7 @@ def get_dashboard_metric_repository(
 def get_dashboard_query_repository(
     settings: Settings = Depends(get_settings),
 ) -> DashboardQueryRepository:
-    if settings.repository_mode == "postgres":
+    if settings.repository_mode in SQL_REPOSITORY_MODES:
         return PostgreSQLDashboardSnapshotRepository(build_session_factory(settings))
     return DashboardRepository()
 

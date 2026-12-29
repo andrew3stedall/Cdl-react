@@ -25,17 +25,14 @@ def upgrade() -> None:
         "trade_proposals",
         sa.Column("required_approver_role", sa.String(length=64), nullable=True),
     )
-    op.add_column(
-        "trade_proposals",
-        sa.Column("approved_by_manager_id", sa.String(length=64), nullable=True),
-    )
-    op.create_foreign_key(
-        "fk_trade_proposals_approved_by_manager_id",
-        "trade_proposals",
-        "managers",
-        ["approved_by_manager_id"],
-        ["id"],
-    )
+    with op.batch_alter_table("trade_proposals") as batch:
+        batch.add_column(sa.Column("approved_by_manager_id", sa.String(length=64), nullable=True))
+        batch.create_foreign_key(
+            "fk_trade_proposals_approved_by_manager_id",
+            "managers",
+            ["approved_by_manager_id"],
+            ["id"],
+        )
     op.add_column(
         "trade_proposals",
         sa.Column("executed_at", sa.DateTime(timezone=True), nullable=True),
@@ -135,9 +132,8 @@ def downgrade() -> None:
     op.drop_table("free_agency_draw_order")
     op.drop_table("free_agency_draws")
     op.drop_column("trade_proposals", "executed_at")
-    op.drop_constraint(
-        "fk_trade_proposals_approved_by_manager_id", "trade_proposals", type_="foreignkey"
-    )
-    op.drop_column("trade_proposals", "approved_by_manager_id")
+    with op.batch_alter_table("trade_proposals") as batch:
+        batch.drop_constraint("fk_trade_proposals_approved_by_manager_id", type_="foreignkey")
+        batch.drop_column("approved_by_manager_id")
     op.drop_column("trade_proposals", "required_approver_role")
     op.drop_column("trade_proposals", "approval_status")

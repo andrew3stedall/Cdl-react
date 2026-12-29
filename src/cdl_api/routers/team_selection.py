@@ -23,7 +23,7 @@ from cdl_api.services.team_selection import (
     TeamSelectionService,
     TeamSelectionValidationError,
 )
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 from cdl_api.staging_draft_seed import UnassignedManagerContextError
 
 router = APIRouter(tags=["team-selection"])
@@ -33,7 +33,7 @@ def get_team_selection_repository(
     settings: Settings = Depends(get_settings),
     user: SessionUser | None = Depends(get_optional_authenticated_session),
 ) -> InMemoryTeamSelectionRepository:
-    if settings.repository_mode == "postgres":
+    if settings.repository_mode in SQL_REPOSITORY_MODES:
         try:
             return PostgreSQLTeamSelectionRepository(
                 build_session_factory(settings),

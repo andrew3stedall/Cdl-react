@@ -19,16 +19,16 @@ from cdl_api.repositories.postgres_fpl_data import (
 from cdl_api.routers.auth import require_authenticated_session
 from cdl_api.services.fpl_data_service import FplDataService
 from cdl_api.services.fpl_settlement import FplSettlementService
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 
 router = APIRouter(prefix="/fpl", tags=["fpl"])
 
 
 def get_fpl_service(settings: Settings = Depends(get_settings)) -> FplDataService:
-    if settings.repository_mode != "postgres":
+    if settings.repository_mode not in SQL_REPOSITORY_MODES:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Official FPL ingestion requires PostgreSQL repository mode.",
+            detail="Official FPL ingestion requires SQL repository mode.",
         )
     session_factory = build_session_factory(settings)
     repository = PostgreSQLFplDataRepository(session_factory)

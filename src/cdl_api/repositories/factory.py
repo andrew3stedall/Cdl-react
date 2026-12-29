@@ -38,7 +38,7 @@ from cdl_api.repositories.postgres_squad_repository import PostgreSQLSquadReposi
 from cdl_api.repositories.preferences import InMemoryUserPreferenceRepository
 from cdl_api.repositories.squad import InMemorySquadRepository
 from cdl_api.repositories.team_selection import InMemoryTeamSelectionRepository
-from cdl_api.settings import Settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings
 
 
 class UnsupportedRepositoryModeError(ValueError):
@@ -79,7 +79,7 @@ def build_repositories(settings: Settings) -> RepositoryBundle:
     if settings.repository_mode == "memory":
         return _memory_bundle
 
-    if settings.repository_mode == "postgres":
+    if settings.repository_mode in SQL_REPOSITORY_MODES:
         session_factory = build_session_factory(settings)
         users = PostgreSQLUserRepository(session_factory)
         squad = PostgreSQLSquadRepository(session_factory)

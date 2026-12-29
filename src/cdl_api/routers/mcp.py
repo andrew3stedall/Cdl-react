@@ -24,7 +24,7 @@ from cdl_api.services.mcp_sessions import (
     get_mcp_session_store,
 )
 from cdl_api.services.oauth import OAuthError, OAuthService
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 
 router = APIRouter(tags=["mcp"])
 PROTOCOL_VERSION = "2025-11-25"
@@ -72,7 +72,11 @@ def _headers(accept: str, content_type: str) -> None:
 def _session_store(
     settings: Settings,
 ) -> InMemoryMCPSessionStore | PostgreSQLMCPSessionStore:
-    factory = build_session_factory(settings) if settings.repository_mode == "postgres" else None
+    factory = (
+        build_session_factory(settings)
+        if settings.repository_mode in SQL_REPOSITORY_MODES
+        else None
+    )
     return get_mcp_session_store(settings.repository_mode, factory)
 
 

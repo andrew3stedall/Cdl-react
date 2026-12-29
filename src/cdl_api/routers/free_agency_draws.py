@@ -18,7 +18,7 @@ from cdl_api.repositories.postgres_squad_repository import PostgreSQLSquadReposi
 from cdl_api.routers.squad import require_manager_session, require_trade_approval_session
 from cdl_api.services.free_agency_draws import FreeAgencyDrawError, FreeAgencyDrawService
 from cdl_api.services.live_draft import LiveDraftError
-from cdl_api.settings import Settings, get_settings
+from cdl_api.settings import SQL_REPOSITORY_MODES, Settings, get_settings
 from cdl_api.staging_draft_seed import UnassignedManagerContextError
 
 router = APIRouter(tags=["free-agency-draws"])
@@ -28,7 +28,7 @@ def get_free_agency_draw_service(
     user: SessionUser = Depends(require_trade_approval_session),
     settings: Settings = Depends(get_settings),
 ) -> FreeAgencyDrawService:
-    if settings.repository_mode != "postgres":
+    if settings.repository_mode not in SQL_REPOSITORY_MODES:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Ranked free-agency draws require PostgreSQL persistence.",

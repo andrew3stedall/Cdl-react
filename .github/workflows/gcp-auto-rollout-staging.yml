@@ -66,7 +66,8 @@ jobs:
     name: Build, migrate, deploy, and refresh staging
     needs: validate
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (vars.CDL_ENABLE_GCP_AUTO_ROLLOUT == 'true' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     concurrency:

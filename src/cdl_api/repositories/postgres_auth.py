@@ -6,10 +6,10 @@ from uuid import uuid4
 
 import sqlalchemy as sa
 from sqlalchemy import JSON, Column, MetaData, String, Table, insert, select
-from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.orm import Session
 
 from cdl_api.contracts.session import SessionUser
+from cdl_api.database import upsert_insert
 from cdl_api.repositories.auth import SessionRecord, UserRecord
 
 metadata = MetaData()
@@ -102,7 +102,7 @@ class PostgreSQLUserRepository:
 
         with self._session_factory() as session:
             session.execute(
-                postgresql_insert(users_table)
+                upsert_insert(session, users_table)
                 .values(
                     id=f"{provider}:{subject}",
                     email=normalized_email,

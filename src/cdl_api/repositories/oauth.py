@@ -12,6 +12,8 @@ import sqlalchemy as sa
 from sqlalchemy import JSON, Column, MetaData, String, Table, select
 from sqlalchemy.orm import Session
 
+from cdl_api.settings import SQL_REPOSITORY_MODES
+
 metadata = MetaData()
 oauth_clients = Table(
     "oauth_clients",
@@ -517,8 +519,8 @@ _memory_repository = InMemoryOAuthRepository()
 def build_oauth_repository(
     repository_mode: str, session_factory: Callable[[], Session] | None = None
 ) -> InMemoryOAuthRepository | PostgreSQLOAuthRepository:
-    if repository_mode == "postgres":
+    if repository_mode in SQL_REPOSITORY_MODES:
         if session_factory is None:
-            raise ValueError("PostgreSQL OAuth repository requires a session factory.")
+            raise ValueError("Persistent OAuth requires a session factory.")
         return PostgreSQLOAuthRepository(session_factory)
     return _memory_repository

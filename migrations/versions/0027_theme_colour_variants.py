@@ -21,28 +21,32 @@ def upgrade() -> None:
         "user_preferences",
         sa.Column("theme_colour_variants", sa.JSON(), nullable=True),
     )
+    json_object = (
+        "json_object" if op.get_context().dialect.name == "sqlite" else "json_build_object"
+    )
     op.execute(
         sa.text(
-            """
+            f"""
             UPDATE user_preferences
-            SET theme_colour_variants = json_build_object(
-                'light', json_build_object(
+            SET theme_colour_variants = {json_object}(
+                'light', {json_object}(
                     'primary', light_theme_colour,
                     'secondary', secondary_theme_colour,
                     'tertiary', tertiary_theme_colour,
                     'quaternary', quaternary_theme_colour
                 ),
-                'dark', json_build_object(
+                'dark', {json_object}(
                     'primary', dark_theme_colour,
                     'secondary', secondary_theme_colour,
                     'tertiary', tertiary_theme_colour,
                     'quaternary', quaternary_theme_colour
                 )
             )
-            """
+            """  # noqa: S608 -- fixed dialect-specific SQL
         )
     )
-    op.alter_column("user_preferences", "theme_colour_variants", nullable=False)
+    with op.batch_alter_table("user_preferences") as batch:
+        batch.alter_column("theme_colour_variants", nullable=False)
 
 
 def downgrade() -> None:

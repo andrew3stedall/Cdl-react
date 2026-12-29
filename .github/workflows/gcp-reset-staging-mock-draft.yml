@@ -20,6 +20,7 @@ jobs:
   execute:
     name: Reset staging squads with constrained mock draft
     if: >-
+      vars.CDL_ENABLE_GCP_AUTO_ROLLOUT == 'true' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main'

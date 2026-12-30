@@ -2,6 +2,8 @@
 
 Status: implementation proposed; live database planning and loading pending.
 
+The [local SQLite workflow](../../runbooks/castle-source-sync.md#local-sqlite-import) reuses the Castle archive and projection repository. It also accepts completed draw snapshots committed in the Castle fork as private source payloads with Git provenance.
+
 Retain all non-FPL information readable by Andrew's existing personal Castle
 account and load compatible records into CDL React. A manual Actions workflow
 supports repeat runs without a personal computer.

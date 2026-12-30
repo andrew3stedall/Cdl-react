@@ -126,9 +126,18 @@ export async function inventory(reader, userId, onProgress = () => {}) {
 }
 
 async function main() {
+  const [mode, output] = process.argv.slice(2);
+  if ((mode && mode !== '--export') || (mode && !output)) {
+    throw new Error('Use --export with a new private output file path.');
+  }
   const require = createRequire(new URL('../frontend/package.json', import.meta.url));
   const { chromium } = require('@playwright/test');
-  const browser = await chromium.launch({ channel: 'chrome', headless: false });
+  const browser = await chromium.launch({
+    ...(process.env.CASTLE_CHROME_PATH
+      ? { executablePath: process.env.CASTLE_CHROME_PATH }
+      : { channel: 'chrome' }),
+    headless: false,
+  });
   const context = await browser.newContext();
   let apikey;
   context.on('request', (request) => {
@@ -150,6 +159,14 @@ async function main() {
     }
     if (!session || !apikey) throw new Error('Sign-in timed out; no inventory collected.');
     const reader = new CastleReader(apikey, session.access_token);
+    if (mode === '--export') {
+      const { exportData } = await import('./castle-inventory-export.mjs');
+      const bundle = await exportData(reader, session.user.id, console.log);
+      await writeFile(output, JSON.stringify(bundle), { mode: 0o600, flag: 'wx' });
+      console.log(`Export saved: ${Object.keys(bundle.files).length} files, ${bundle.manifest.failures.length} failed reads.`);
+      if (!bundle.manifest.complete) process.exitCode = 1;
+      return;
+    }
     const report = await inventory(reader, session.user.id, console.log);
     const directory = await mkdtemp(join(tmpdir(), 'cdl-inventory-'));
     const destination = join(directory, 'inventory.json');

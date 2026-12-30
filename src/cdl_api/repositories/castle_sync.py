@@ -2,14 +2,18 @@
 
 # ruff: noqa: ANN401
 import json
+import re
 from collections import Counter
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import MetaData, Table, delete, insert, select, text, update
 from sqlalchemy.orm import Session
 
 from cdl_api.contracts.castle_sync import CastleSyncConfig
+from cdl_api.repositories.postgres_imports import import_batches_table, import_source_payloads_table
+from cdl_api.repositories.postgres_league_fpl import seasons_table
 from cdl_api.services.castle_source_adapter import CastleSourceAdapter, canonical, digest, sync_id
 
 CATALOG_TABLES = (
@@ -39,6 +43,7 @@ WRITABLE_NATIVE = {
     "trade_assets",
     "squad_rejection_reasons",
 }
+FORK_REPOSITORY = "andrew3stedall/castle-draft-league"
 
 
 class CastleSyncRepository:
@@ -50,6 +55,106 @@ class CastleSyncRepository:
 
     def __init__(self, session_factory: Callable[[], Session]) -> None:
         self.factory = session_factory
+
+    def archive_fork_draws(
+        self,
+        snapshots: dict[str, Any],
+        revision: str,
+        config: CastleSyncConfig,
+        *,
+        expected_plan: str | None = None,
+    ) -> dict[str, Any]:
+        """Archive committed draw snapshots without inventing native award rows."""
+        if not snapshots or not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise ValueError("Supply draw snapshots and their full source commit SHA.")
+
+        records = []
+        scope = f"github:{FORK_REPOSITORY}:{config.target_season_id}"
+        draw_ids = set()
+        for filename, data in sorted(snapshots.items()):
+            draw = data.get("draw") if isinstance(data, dict) else None
+            if (
+                not re.fullmatch(r"gw[1-9][0-9]*-export\.json", filename)
+                or not isinstance(draw, dict)
+                or not isinstance(draw.get("id"), str)
+                or draw["id"] in draw_ids
+                or draw.get("status") != "completed"
+                or not isinstance(draw.get("interests_snapshot"), dict)
+                or not isinstance(data.get("results"), list)
+            ):
+                raise ValueError("Invalid or duplicate Castle draw snapshot.")
+            draw_ids.add(draw["id"])
+            source_hash = digest(data)
+            source_ref = f"tmp/{filename}"
+            key = sync_id(scope, source_ref, source_hash)
+            payload = {
+                "source_system": f"github:{FORK_REPOSITORY}",
+                "source_scope": scope,
+                "source_record_id": source_ref,
+                "source_revision": revision,
+                "source_hash": source_hash,
+                "entity_type": "castle_fork_draw_snapshot",
+                "target_id": config.target_season_id,
+                "synthetic": False,
+                "archived": False,
+                "payload": {"file": source_ref, "data": data},
+            }
+            records.append((key, payload))
+
+        with self.factory() as session, session.begin():
+            target = session.scalar(
+                select(seasons_table.c.id).where(
+                    seasons_table.c.id == config.target_season_id,
+                    seasons_table.c.league_id == config.target_league_id,
+                )
+            )
+            if target is None:
+                raise ValueError("Target season does not belong to the selected league.")
+            stored = set(
+                session.scalars(
+                    select(import_source_payloads_table.c.id).where(
+                        import_source_payloads_table.c.id.in_([key for key, _ in records])
+                    )
+                )
+            )
+            pending = [(key, payload) for key, payload in records if key not in stored]
+            plan = digest([revision, scope, [key for key, _ in records], sorted(stored)])
+            batch_id = sync_id(scope, "batch", plan)
+            report = {
+                "operation": "plan" if expected_plan is None else "apply",
+                "projection": "archive",
+                "batch_id": batch_id,
+                "plan_digest": plan,
+                "draw_snapshots": len(records),
+                "draw_result_rows": sum(len(data["results"]) for data in snapshots.values()),
+                "new_snapshots": len(pending),
+                "applied": expected_plan is not None,
+            }
+            if expected_plan is None:
+                return report
+            if expected_plan != plan:
+                raise ValueError("Source or destination changed; rerun plan before applying.")
+            if pending:
+                now = datetime.now(UTC)
+                session.execute(
+                    insert(import_batches_table).values(
+                        id=batch_id,
+                        created_at=now,
+                        payload_json={"source_scope": scope, "audit": report, "synthetic": False},
+                    )
+                )
+                session.execute(
+                    insert(import_source_payloads_table),
+                    [
+                        {
+                            "id": key,
+                            "created_at": now,
+                            "payload_json": {**payload, "batch_id": batch_id},
+                        }
+                        for key, payload in pending
+                    ],
+                )
+            return report
 
     def run(
         self,

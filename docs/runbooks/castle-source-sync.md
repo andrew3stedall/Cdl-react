@@ -1,5 +1,21 @@
 # Rerun the Castle source sync
 
+## Local SQLite import
+
+Use the normal Castle sign-in on the host to collect the league data visible to that account. The export command uses the existing temporary browser session and writes a private JSON file. For Chromium on the tailnet host, set `CASTLE_CHROME_PATH=/usr/bin/chromium`. Keep the export outside the checkout.
+
+```bash
+node scripts/castle-inventory.mjs --export "$HOME/.local/share/cdl-react/imports/castle-export.json"
+uv run python -m cdl_api.castle_sync_local --database /absolute/path/to/candidate.sqlite3 \
+  --bundle "$HOME/.local/share/cdl-react/imports/castle-export.json"
+```
+
+Use a backup or candidate copy for the first plan. Review counts, conflicts, and gaps, then repeat with `--apply PLAN_DIGEST` to apply that exact plan. Supply `--config /path/to/config.json` for team and player mappings or native projection. Add `--allow-projection-gaps` after reviewing those gaps in a native plan. Use `--private-report /path/to/new-report.json` to save detailed reviews in a private file.
+
+For a fork draw archive, pass `--draw-snapshot` for each historical `gwN-export.json` and `--source-revision` with its Git commit SHA. Review and apply using the same plan mechanism. Those payloads retain the original results, interest snapshots and ownership evidence, including multiple awards to a manager. The records are available through the database archive.
+
+## GCP staging sync
+
 Use GitHub → `andrew3stedall/Cdl-react` → Actions → **Castle Sync Staging** →
 **Run workflow**, branch **main**. This works from a phone after the implementing
 PR is merged. Runs are manual, with no schedule.

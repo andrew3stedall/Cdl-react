@@ -152,6 +152,39 @@ def _count(factory: sessionmaker[Session], table: object) -> int:
         return session.execute(select(func.count()).select_from(table)).scalar_one()
 
 
+def test_fork_snapshot_archive_keeps_multiple_awards_and_is_idempotent(
+    factory: sessionmaker[Session],
+) -> None:
+    config = _seed(factory)
+    repository = CastleSyncRepository(factory)
+    revision = "a" * 40
+    snapshot = {
+        "draw": {"id": "draw-1", "status": "completed", "interests_snapshot": {}},
+        "results": [
+            {"user_id": "manager-1", "fpl_player_id": 1},
+            {"user_id": "manager-1", "fpl_player_id": 2},
+        ],
+        "owned_at_draw": [1, 2, 3],
+    }
+    snapshots = {"gw4-export.json": snapshot}
+    plan = repository.archive_fork_draws(snapshots, revision, config)
+    assert plan["draw_result_rows"] == 2
+    assert not plan["applied"]
+    assert _count(factory, import_source_payloads_table) == 0
+    with pytest.raises(ValueError, match="rerun plan"):
+        repository.archive_fork_draws(snapshots, revision, config, expected_plan="stale")
+    repository.archive_fork_draws(snapshots, revision, config, expected_plan=plan["plan_digest"])
+
+    with factory() as session:
+        payload = session.scalar(select(import_source_payloads_table.c.payload_json))
+    assert payload["payload"]["data"] == snapshot
+    assert payload["source_revision"] == revision
+    repeat = repository.archive_fork_draws(snapshots, revision, config)
+    repository.archive_fork_draws(snapshots, revision, config, expected_plan=repeat["plan_digest"])
+    assert _count(factory, import_source_payloads_table) == 1
+    assert _count(factory, import_batches_table) == 1
+
+
 def test_archive_plan_apply_repeat_and_history(factory: sessionmaker[Session]) -> None:
     config = _seed(factory)
     repository = CastleSyncRepository(factory)

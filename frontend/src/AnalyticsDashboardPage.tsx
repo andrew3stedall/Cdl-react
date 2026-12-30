@@ -124,7 +124,7 @@ export function AnalyticsDashboardPage({
 
       {status === 'loading' ? <p role="status">Loading dashboard data</p> : null}
       {status === 'error' ? (
-        <StatusCard onRetry={() => setReloadRequest((request) => request + 1)} title="Analytics could not be loaded." />
+        <StatusCard onRetry={() => setReloadRequest((request) => request + 1)} retryLabel="Retry dashboard" title="Unable to load analytics dashboard data from the API." />
       ) : null}
 
       {config ? (

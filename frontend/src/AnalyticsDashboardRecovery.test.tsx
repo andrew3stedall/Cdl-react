@@ -122,11 +122,11 @@ describe('AnalyticsDashboardPage recovery', () => {
 
     expect(select.value).toBe('River Rangers');
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-      'Analytics could not be loaded.',
+      'Unable to load analytics dashboard data from the API.',
     );
 
     const retryButton = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Retry',
+      (button) => button.textContent === 'Retry dashboard',
     ) as HTMLButtonElement;
 
     await act(async () => {

@@ -64,8 +64,8 @@
 }
 
 .manager-desk__data-note .ui-button {
-  min-height: 2rem;
-  padding: 0.35rem 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.75rem;
 }
 
 .manager-desk__primary-grid {
@@ -230,7 +230,6 @@
 .manager-desk__other-fixture-row:hover,
 .manager-desk__other-fixture-row:focus-visible {
   background: var(--secondary);
-  outline: none;
 }
 
 .manager-desk__issue-list button > strong,
@@ -398,7 +397,6 @@
 .manager-desk__snapshot:focus-visible {
   background: var(--secondary);
   border-color: var(--primary);
-  outline: none;
 }
 
 .manager-desk__snapshot-icon {
@@ -468,8 +466,8 @@
 }
 
 .manager-desk__panel-heading .ui-button {
-  min-height: 1.9rem;
-  padding: 0.2rem 0.25rem;
+  min-height: 2.75rem;
+  padding: 0.2rem 0.75rem;
 }
 
 .manager-desk__section-heading {
@@ -519,7 +517,6 @@
 .manager-desk__action:focus-visible {
   background: var(--secondary);
   border-color: var(--primary);
-  outline: none;
 }
 
 .manager-desk__action--attention {
@@ -751,17 +748,6 @@
   padding-right: 0;
 }
 
-.manager-desk__add-icon {
-  align-items: center;
-  border: 1px solid var(--primary);
-  border-radius: 0.5rem;
-  color: var(--theme-primary-text, var(--primary));
-  display: inline-flex;
-  font-size: 1.35rem;
-  height: 2rem;
-  justify-content: center;
-  width: 2rem;
-}
 
 .manager-desk__status-value {
   font-size: 1.45rem;
@@ -770,8 +756,8 @@
 
 .manager-desk__panel .ui-button {
   justify-self: start;
-  min-height: 1.9rem;
-  padding: 0.2rem 0.25rem;
+  min-height: 2.75rem;
+  padding: 0.2rem 0.75rem;
 }
 
 .manager-desk__other-fixture-row {
@@ -819,7 +805,6 @@
 .manager-account-menu[open] > summary {
   background: var(--secondary);
   border-color: var(--border);
-  outline: none;
 }
 
 .manager-account-menu__avatar {
@@ -1078,7 +1063,7 @@
 .manager-desk__fixture-others-heading .ui-button { min-height: 1.9rem; padding: 0.2rem 0.25rem; }
 .manager-desk__fixture-row-list { display: grid; }
 .manager-desk__fixture-row { align-items: center; background: transparent; border: 0; border-top: 1px solid var(--border); color: var(--foreground); cursor: pointer; display: grid; gap: 0.7rem; grid-template-columns: minmax(4.2rem, 1fr) minmax(12rem, 1.5fr) minmax(4.2rem, 1fr) auto; min-height: 3.1rem; padding: 0.55rem 0; text-align: left; }
-.manager-desk__fixture-row:hover, .manager-desk__fixture-row:focus-visible { background: var(--secondary); outline: none; }
+.manager-desk__fixture-row:hover, .manager-desk__fixture-row:focus-visible { background: var(--secondary); }
 .manager-desk__fixture-row-team { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .manager-desk__fixture-row-team--away { text-align: right; }
 .manager-desk__fixture-row-form { align-items: center; display: flex; gap: 0.65rem; justify-content: center; }
@@ -1092,7 +1077,7 @@
 .manager-desk__priority-list { display: grid; gap: 0.7rem; }
 .manager-desk__priority-item { min-width: 0; }
 .manager-desk__priority-card { display: grid; gap: 0.7rem; padding: 1rem; }
-.manager-desk__priority-item--critical .manager-desk__priority-card, .manager-desk__priority-card--critical { border-color: var(--destructive); border-left: 3px solid var(--destructive); }
+.manager-desk__priority-item--critical .manager-desk__priority-card, .manager-desk__priority-card--critical { border-color: var(--border); border-left: 3px solid var(--destructive); }
 .manager-desk__priority-card--injury { border-left: 3px solid color-mix(in srgb, var(--destructive) 66%, var(--border)); }
 .manager-desk__priority-icon { align-items: center; background: var(--secondary); border-radius: 0.5rem; color: var(--theme-primary-text, var(--primary)); display: inline-flex; flex: 0 0 auto; height: 2.25rem; justify-content: center; width: 2.25rem; }
 .manager-desk__priority-card--critical .manager-desk__priority-icon, .manager-desk__priority-card--injury .manager-desk__priority-icon { color: var(--destructive); }
@@ -1103,12 +1088,12 @@
 .manager-desk__priority-player-list { border: 1px solid color-mix(in srgb, var(--destructive) 40%, var(--border)); border-radius: calc(var(--radius) - 0.2rem); display: grid; overflow: hidden; }
 .manager-desk__priority-player-list button { align-items: center; background: transparent; border: 0; color: var(--foreground); cursor: pointer; display: flex; gap: 0.6rem; padding: 0.6rem 0.7rem; text-align: left; }
 .manager-desk__priority-player-list button + button { border-top: 1px solid var(--border); }
-.manager-desk__priority-player-list button:hover, .manager-desk__priority-player-list button:focus-visible { background: var(--secondary); outline: none; }
+.manager-desk__priority-player-list button:hover, .manager-desk__priority-player-list button:focus-visible { background: var(--secondary); }
 .manager-desk__priority-player-list button > span:nth-child(2) { display: grid; flex: 1; gap: 0.15rem; min-width: 0; }
 .manager-desk__priority-player-list small, .manager-desk__available-row small { color: var(--muted-foreground); font-size: 0.72rem; }
 
 .manager-desk__draw-card { grid-template-columns: minmax(0, 1fr) minmax(15rem, 1fr); }
-.manager-desk__draw-card--urgent { border-color: var(--primary); border-left: 3px solid var(--primary); }
+.manager-desk__draw-card--urgent { border-left: 3px solid var(--destructive); }
 .manager-desk__draw-copy, .manager-desk__draw-players { display: grid; gap: 0.7rem; min-width: 0; }
 .manager-desk__draw-countdown { align-items: baseline; display: flex; gap: 0.5rem; }
 .manager-desk__draw-countdown strong { color: var(--theme-primary-text, var(--primary)); font-size: clamp(1.6rem, 4vw, 2.35rem); letter-spacing: -0.06em; }
@@ -1116,10 +1101,9 @@
 .manager-desk__draw-players .manager-desk__panel-heading h2 { font-size: 0.95rem; }
 .manager-desk__available-list { display: grid; }
 .manager-desk__available-row { align-items: center; background: transparent; border: 0; border-top: 1px solid var(--border); color: var(--foreground); cursor: pointer; display: flex; gap: 0.6rem; padding: 0.55rem 0; text-align: left; }
-.manager-desk__available-row:hover, .manager-desk__available-row:focus-visible { background: var(--secondary); outline: none; }
+.manager-desk__available-row:hover, .manager-desk__available-row:focus-visible { background: var(--secondary); }
 .manager-desk__available-row > span:nth-child(2) { display: grid; flex: 1; gap: 0.1rem; min-width: 0; }
-.manager-desk__player-icon, .manager-desk__add-icon { align-items: center; background: var(--secondary); border: 1px solid var(--border); border-radius: 0.5rem; color: var(--theme-primary-text, var(--primary)); display: inline-flex; flex: 0 0 auto; height: 2rem; justify-content: center; width: 2rem; }
-.manager-desk__add-icon { background: transparent; border-color: var(--primary); font-size: 1.25rem; }
+.manager-desk__player-icon { align-items: center; background: var(--secondary); border: 1px solid var(--border); border-radius: 0.5rem; color: var(--theme-primary-text, var(--primary)); display: inline-flex; flex: 0 0 auto; height: 2rem; justify-content: center; width: 2rem; }
 .manager-desk__support-grid { align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .manager-desk__support-card { display: grid; gap: 0.65rem; padding: 0.95rem 1rem; }
 .manager-desk__support-card .manager-desk__panel-heading h2 { font-size: 0.95rem; }
@@ -1432,4 +1416,46 @@
     gap: 0.1rem;
     grid-template-columns: 1.5rem 1.75rem 1.5rem;
   }
+}
+
+.manager-desk { align-content: start; }
+.manager-desk__loading-badge--small { justify-self: center; }
+.manager-desk__fixture-gameweek strong { color: var(--foreground); font-variant-numeric: tabular-nums; }
+
+.manager-desk__other-fixtures {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0 0.55rem;
+}
+
+.manager-desk__other-fixtures[open] { padding-bottom: 0.55rem; }
+
+.manager-desk__other-fixtures > summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: 0.9rem;
+  font-weight: 700;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.manager-desk__other-fixtures > summary::before { color: var(--muted-foreground); content: '▸'; }
+.manager-desk__other-fixtures[open] > summary::before { content: '▾'; }
+.manager-desk__other-fixtures > summary > span:last-child { color: var(--muted-foreground); font-weight: 500; }
+
+@media (min-width: 901px) {
+  .manager-desk__fixture-board { margin-inline: auto; max-width: 44rem; width: 100%; }
+  .manager-desk__other-fixtures .manager-desk__fixture-list { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
+}
+
+.manager-desk__available-shirt { flex: 0 0 auto; height: 2rem; width: 2rem; }
+.manager-desk__card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.manager-desk__support-grid { align-items: stretch; }
+.manager-desk__support-card { grid-template-rows: auto auto 1fr auto; }
+.manager-desk__support-card > .ui-button { align-self: end; }
+
+@media (min-width: 761px) {
+  .manager-desk__draw-copy > .ui-button { justify-self: start; }
 }

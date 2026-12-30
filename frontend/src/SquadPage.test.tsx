@@ -512,7 +512,7 @@ describe('SquadPage', () => {
       'Bench Boost, available',
       'Best XI, available',
     ]);
-    expect(container.querySelectorAll('.squad-page__chip-label')).toHaveLength(0);
+    expect([...container.querySelectorAll('.squad-page__chip-label')].map((label) => label.textContent)).toEqual(['Triple', 'Dual', 'Auto', 'Bench', 'Best XI']);
     expect(container.querySelector('svg.chip-icon--triple-captain')).not.toBeNull();
     expect(container.querySelector('svg.chip-icon--dual-captain')).not.toBeNull();
     const pitchRows = Array.from(container.querySelectorAll('.squad-page__pitch-row'));

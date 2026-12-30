@@ -47,10 +47,10 @@
 }
 
 .dashboard-chart-bar::before {
-  background: var(--cdl-metric-4, var(--primary));
+  background: var(--primary);
   content: '';
   inset: 0 auto 0 0;
-  opacity: 0.14;
+  opacity: 0.2;
   position: absolute;
   width: var(--bar-size);
 }
@@ -110,3 +110,6 @@
     inset: auto 1rem 1rem;
   }
 }
+
+.dashboard-widget-card { align-content: start; }
+.dashboard-drilldown { max-height: calc(100dvh - 8rem); overflow: auto; z-index: var(--cdl-z-modal); }

@@ -87,3 +87,8 @@ The implemented API routes are `GET /live-draft`, `GET /live-draft/teams`, `POST
 - Draft can run with or without clock.
 - Timeout selects from preselection queue when available.
 - Commissioner-on-behalf pick is visibly marked and audited.
+
+## Pick confirmation and queue edits
+
+- `Pick` opens an inline `Confirm pick` / `Cancel` step before the pick is submitted.
+- Local queue edits are kept across room polling until they are saved. `Save queue` appears only while there are unsaved edits.

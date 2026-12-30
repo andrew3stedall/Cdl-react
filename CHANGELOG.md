@@ -1,4 +1,6 @@
 ## Unreleased
+- Overall design pass from a three-round UX council review: labelled view switches, one shared tab strip, a Desk that leads with the manager's own fixture and tasks, ranked standings with W/D/L form in result colours, labelled Squad chips, team selects in Market scouting, clearer loading/error states with Retry, stronger contrast, restored focus outlines and focus-contained player dialogs.
+- Live draft: picking now takes a second "Confirm pick" tap, and unsaved queue edits are no longer overwritten by the five-second room refresh.
 - Add per-connection AI verification diagnostics and repair (#605). OAuth consent now shows as "Pending check" until CDL records a successful remote MCP read for that connection. Failed reads show a sanitized category. Expired and recently revoked connections offer Reconnect without broadening access, and a manual Check is audited. Setup uses the configured MCP URL instead of the page origin. Also fixes execution-window activation failing for real OAuth connections.
 - Document resolved AI onboarding, scoring/knockout and release-readiness planning contracts; implementation and external validation remain tracked separately.
 - Reconcile official FPL scores and due gameweek settlement immediately when a manager enters the app, even if the five-minute active refresh interval has not elapsed.

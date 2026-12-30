@@ -62,8 +62,40 @@ describe('DraftWorkspacePage', () => {
       pickButton?.click();
       await new Promise((resolve) => window.setTimeout(resolve, 0));
     });
+    expect(calls.some((call) => call.url.endsWith('/pick'))).toBe(false);
+    await act(async () => {
+      [...(container?.querySelectorAll('button') ?? [])].find((button) => button.textContent === 'Confirm pick')?.click();
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    });
     expect(calls.some((call) => call.url.endsWith('/pick') && call.method === 'POST')).toBe(true);
     expect(container.textContent).toContain('Striker One');
+  });
+
+  test('keeps an unsaved queue when the room is refreshed', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/availability')) return Response.json({ blocked_by_active_ownerships: false });
+      if (url.endsWith('/teams')) return Response.json([{ id: 'team-a', name: 'AFC Test' }]);
+      return Response.json(room());
+    }));
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    const settle = () => new Promise((resolve) => window.setTimeout(resolve, 0));
+    await act(async () => {
+      root?.render(<DraftWorkspacePage preset={preset} teamId="team-a" canCommission={false} />);
+      await settle();
+    });
+    await act(async () => {
+      [...(container?.querySelectorAll('button') ?? [])].find((button) => button.textContent === 'Queue')?.click();
+    });
+    expect(container.textContent).toContain('Unsaved queue · 1');
+    await act(async () => {
+      (container?.querySelector('button[aria-label="Refresh draft room"]') as HTMLButtonElement).click();
+      await settle();
+    });
+    expect(container.textContent).toContain('Unsaved queue · 1');
+    expect(container.textContent).toContain('Queued 1');
   });
 
   test('guards draft setup when the configured season already has squad ownerships', async () => {

@@ -163,12 +163,12 @@ export function LoansPanel({ client = defaultClient, managerTeam, players, roles
   }
 
   if (!managerTeam.id) {
-    return <section aria-label="Loans" className="loans-panel"><header className="loans-panel__header"><h2>Loans</h2><span>Private league agreements</span></header><p role="alert">A team assignment is required to use loans.</p></section>;
+    return <section aria-label="Loans" className="loans-panel"><header className="loans-panel__header"><h2>Loans</h2></header><p role="alert">A team assignment is required to use loans.</p></section>;
   }
 
   return (
     <section aria-label="Loans" className="loans-panel">
-      <header className="loans-panel__header"><h2>Loans</h2><span>Private league agreements</span></header>
+      <header className="loans-panel__header"><h2>Loans</h2></header>
 
       <section aria-label="Create loan proposal" className="loans-panel__create">
         <h3>Propose a loan</h3>

@@ -25,3 +25,12 @@
 :root[data-theme-mode='dark'] .team-crest img.team-crest__on-dark {
   display: block;
 }
+
+.team-crest--fallback {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--theme-primary-text, var(--primary));
+  font-size: 0.62rem;
+  font-weight: 800;
+}

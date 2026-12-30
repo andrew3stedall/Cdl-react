@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 
 import { Button } from './components/ui/button';
+import { useModalLifecycle } from './components/ui/sheet';
 import { OpponentFdrBadge, PlayerCard, type PlayerCardPlayer } from './components/player/PlayerCard';
 import { CombinedFormMinutesChart, type CombinedFormMinutesFixture } from './components/player/CombinedFormMinutesChart';
 import { PlayerChartGrid, PlayerChartYAxis, PlayerChartZeroLine } from './components/player/PlayerChartGrid';
@@ -422,6 +423,10 @@ export function PlayerProfilePage({
           player={toPlayerCardPlayer(player, nextFixtures, captaincy, currentHistory ? toPlayerCardFormHistory(formHistoryFromRows(currentHistory.history)) : undefined)}
           size="md"
         />
+        <div className="player-profile__identity">
+          <h1>{player.display_name}</h1>
+          <p>{[player.position, player.epl_team.name, player.points === null || player.points === undefined ? null : `${player.points} pts`].filter(Boolean).join(' · ')}</p>
+        </div>
         <div className="player-profile__header-actions">
           {showActions ? (
             <div className="player-profile__overflow-wrap">
@@ -471,7 +476,7 @@ export function PlayerProfilePage({
         >
           {currentHistoryLoading ? <ChartEmpty message="Loading opponent history…" /> : group.fixtures.length > 0 ? <DefensiveChart fixtures={group.fixtures} fdrDisplayMode={fdrDisplayMode} onFixtureClick={(fixture) => setChartDetail({ kind: 'opponent', fixture })} /> : <ChartEmpty message={`No cached defensive history is available for ${groupOpponent}.`} />}
         </ChartCard>;
-      }) : <ChartCard title="Opponent form" className="player-profile__chart-card--full"><ChartEmpty message="No cached defensive history is available for the next opponent." /></ChartCard>}
+      }) : null}
 
 
       {notice ? <p className="player-profile__notice" role="status">{notice}</p> : null}
@@ -1134,7 +1139,13 @@ function PlayerRoleBadge({ role }: { role: 'captain' | 'vice' }) {
 }
 
 function ActionDialog({ children, labelledBy, onClose, title }: { children: ReactNode; labelledBy: string; onClose: () => void; title: string }) {
-  return <div className="player-profile__dialog-layer"><button aria-label="Close action dialog" className="player-profile__dialog-backdrop" onClick={onClose} type="button" /><section aria-labelledby={labelledBy} aria-modal="true" className="player-profile__dialog" role="dialog"><header><h2 id={labelledBy}>{title}</h2><button aria-label="Close action dialog" className="player-profile__icon-button" onClick={onClose} type="button"><X aria-hidden="true" size={18} /></button></header><div>{children}</div></section></div>;
+  const dialogRef = useRef<HTMLElement>(null);
+  useModalLifecycle(dialogRef, true, onClose);
+  return <div className="player-profile__dialog-layer" onKeyDown={(event) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    onClose();
+  }}><button aria-hidden="true" aria-label="Close action dialog" className="player-profile__dialog-backdrop" onClick={onClose} tabIndex={-1} type="button" /><section aria-labelledby={labelledBy} aria-modal="true" className="player-profile__dialog" ref={dialogRef} role="dialog" tabIndex={-1}><header><h2 id={labelledBy}>{title}</h2><button aria-label="Close action dialog" className="player-profile__icon-button" onClick={onClose} type="button"><X aria-hidden="true" size={18} /></button></header><div>{children}</div></section></div>;
 }
 
 function ChartCardState({ error, onBack, title }: { error?: string; onBack?: () => void; title: string }) {

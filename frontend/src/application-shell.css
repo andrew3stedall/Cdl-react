@@ -106,7 +106,6 @@
   background: var(--secondary);
   border-color: var(--border);
   color: var(--foreground);
-  outline: none;
 }
 
 .nav-item.active {
@@ -168,7 +167,7 @@
   background: var(--secondary);
   border: 1px solid var(--border);
   border-radius: 50%;
-  color: var(--cdl-primary);
+  color: var(--theme-primary-text, var(--primary));
   display: inline-grid;
   flex: 0 0 auto;
   font-size: 0.72rem;
@@ -192,8 +191,8 @@
   gap: 1rem;
   justify-content: space-between;
   margin: 0;
-  min-height: 4.25rem;
-  padding: 0.65rem clamp(1rem, 2.4vw, 2rem);
+  min-height: 3.5rem;
+  padding: 0.35rem clamp(1rem, 2.4vw, 2rem);
   position: sticky;
   top: 0;
   z-index: 8;
@@ -214,8 +213,10 @@
   margin-bottom: 0.12rem;
 }
 
-.shell-heading h1 {
-  font-size: 1.08rem;
+.shell-heading__title {
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  font-weight: 650;
   line-height: 1.25;
   margin: 0;
   overflow: hidden;
@@ -254,7 +255,6 @@
   background: var(--secondary);
   border-color: var(--border);
   color: var(--foreground);
-  outline: none;
 }
 
 .account-menu {
@@ -283,7 +283,6 @@
 .account-menu[open] > summary {
   background: var(--secondary);
   border-color: var(--border);
-  outline: none;
 }
 
 .account-name {
@@ -476,7 +475,6 @@
 .cdl-page-hero__view-toggle button:hover:not(:disabled),
 .cdl-page-hero__view-toggle button:focus-visible {
   border-color: var(--primary);
-  outline: none;
 }
 
 .cdl-page-hero__view-toggle button:disabled {
@@ -528,39 +526,51 @@
     gap: 0.25rem;
   }
 
-  .cdl-page-hero__view-toggle button {
-    min-width: 2.2rem;
-    padding: 0;
-    width: 2.2rem;
-  }
-
-  .cdl-page-hero__view-toggle button span {
-    display: none;
-  }
-
   .cdl-page-hero__context-team,
   .cdl-page-hero__context-separator {
     display: none;
   }
 }
 
-@media (max-width: 520px) {
-}
-
-/* Keep the page-level navigation toggles comfortable for touch across devices. */
-.cdl-page-hero__view-toggle {
-  grid-auto-columns: 3rem;
-}
-
+/* Every view option keeps a visible label: beside the icon on wide screens,
+   beneath it on phones. */
 .cdl-page-hero__view-toggle button {
-  aspect-ratio: 1;
-  height: 3rem;
-  min-height: 3rem;
-  min-width: 3rem;
-  padding: 0;
-  width: 3rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.85rem;
 }
 
-.cdl-page-hero__view-toggle button span {
-  display: none;
+@media (max-width: 900px) {
+  .cdl-page-hero__view-toggle button {
+    flex-direction: column;
+    font-size: 0.65rem;
+    gap: 0.15rem;
+    min-height: 3rem;
+    min-width: 3.4rem;
+    padding: 0 0.3rem;
+    width: auto;
+  }
+
+  .cdl-page-hero__view-toggle button span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
+
+.skip-link {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  left: 0.5rem;
+  padding: 0.6rem 1rem;
+  position: fixed;
+  top: -5rem;
+  z-index: 100;
+}
+
+.skip-link:focus { top: 0.5rem; }
+.shell-content:focus { outline: none; }

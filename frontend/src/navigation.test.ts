@@ -67,9 +67,11 @@ describe('navigation configuration', () => {
     expect(marketItem && isPrimaryNavigationItemActive('/scouting', marketItem)).toBe(true);
     expect(marketItem && isPrimaryNavigationItemActive('/fdr', marketItem)).toBe(true);
     expect(squadItem && isPrimaryNavigationItemActive('/team-selection', squadItem)).toBe(true);
+    expect(leagueItem && isPrimaryNavigationItemActive('/rules', leagueItem)).toBe(true);
     expect(leagueItem && isPrimaryNavigationItemActive('/league/fixtures', leagueItem)).toBe(true);
     const deskItem = primaryNavigationItems.find((item) => item.href === '/dashboard');
     expect(deskItem && isPrimaryNavigationItemActive('/dashboard', deskItem)).toBe(true);
+    expect(deskItem && isPrimaryNavigationItemActive('/analytics', deskItem)).toBe(true);
   });
 
   test('does not expose a second League navigation surface', () => {

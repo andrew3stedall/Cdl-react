@@ -50,6 +50,7 @@ export interface PlayerCardProps extends Omit<HTMLAttributes<HTMLSpanElement>, '
   size?: PlayerCardSize;
   formPosition?: PlayerCardFormPosition;
   cropShirt?: boolean;
+  row?: boolean;
   points?: number | null;
   pointsMultiplier?: number | null;
   pointsPlaceholder?: string | null;
@@ -72,6 +73,7 @@ export function PlayerCard({
   pointsPlaceholderLabel,
   showOpponent = true,
   showPositionMarker = false,
+  row = false,
   size = 'sm',
   ...rest
 }: PlayerCardProps) {
@@ -87,6 +89,7 @@ export function PlayerCard({
     `player-card--form-${formPosition}`,
     shouldCropShirt ? 'player-card--shirt-cropped' : 'player-card--shirt-full',
     hasPointsDisplay ? 'player-card--has-points' : '',
+    row ? 'player-card--row' : '',
     formClass,
     className,
   ].filter(Boolean).join(' ');
@@ -99,6 +102,7 @@ export function PlayerCard({
         pointsPlaceholder={pointsPlaceholder}
         pointsPlaceholderLabel={pointsPlaceholderLabel}
         player={player}
+        row={row}
         showOpponent={showOpponent}
         showPositionMarker={showPositionMarker}
       />
@@ -137,6 +141,7 @@ function PlayerToken({
   pointsPlaceholder,
   pointsPlaceholderLabel,
   player,
+  row,
   showOpponent,
   showPositionMarker,
 }: {
@@ -145,6 +150,7 @@ function PlayerToken({
   pointsPlaceholder: string | null;
   pointsPlaceholderLabel?: string;
   player: PlayerCardPlayer;
+  row: boolean;
   showOpponent: boolean;
   showPositionMarker: boolean;
 }) {
@@ -167,7 +173,8 @@ function PlayerToken({
         <TeamShirt large team={player.team} />
       </span>
       {pointsDisplay !== null && pointsDisplay !== undefined ? <strong aria-label={pointsLabel} className={hasPoints ? 'player-card__points' : 'player-card__points-placeholder'}>{pointsDisplay}</strong> : null}
-      <strong className="player-card__name">{shortPlayerName(player.displayName)}</strong>
+      <strong className="player-card__name">{row ? player.displayName : shortPlayerName(player.displayName)}</strong>
+      {row ? <small className="player-card__meta">{[player.position ? normalizePosition(player.position) : null, player.team].filter(Boolean).join(' · ')}</small> : null}
       {showOpponent ? (
         <small
           className={`player-card__opponents ${fixtures.length > 1 ? 'player-card__opponents--multiple' : 'player-card__opponents--single'}`}
@@ -181,7 +188,7 @@ function PlayerToken({
       ) : null}
       {player.captain ? <span aria-label="Captain" className="player-card__role">C</span> : null}
       {player.viceCaptain ? <span aria-label="Vice-captain" className="player-card__role player-card__role--vice">VC</span> : null}
-      {hasAvailabilityWarning ? <span aria-label={`${chance}% chance of playing`} className="player-card__availability squad-page__availability-flag"><span aria-hidden="true" className="squad-page__availability-chance">{chance}</span></span> : null}
+      {hasAvailabilityWarning ? <span aria-label={`${chance}% chance of playing`} className={`player-card__availability squad-page__availability-flag${chance <= 25 ? ' player-card__availability--critical' : ''}`}><span aria-hidden="true" className="squad-page__availability-chance">{chance}</span></span> : null}
     </span>
   );
 }

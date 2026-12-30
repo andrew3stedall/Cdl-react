@@ -59,8 +59,9 @@
   }
 
   .global-mobile-navigation a.active {
-    border-top: 2px solid var(--primary);
-    color: var(--cdl-primary);
+    background: var(--secondary);
+    box-shadow: inset 0 2px 0 var(--primary);
+    color: var(--theme-primary-text, var(--primary));
   }
 
   .squad-page__mobile-nav {

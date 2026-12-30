@@ -200,6 +200,7 @@ export function MarketPage({ currentPath, onNavigate, preset, session }: MarketP
   const [drawRefreshKey, setDrawRefreshKey] = useState(0);
   const [drawDetailsRefreshKey, setDrawDetailsRefreshKey] = useState(0);
   const [drawPreferences, setDrawPreferences] = useState<string[]>([]);
+  const [savedDrawPreferences, setSavedDrawPreferences] = useState<string[]>([]);
   const [drawResult, setDrawResult] = useState<DrawResult | null>(null);
   const [drawDetailsLoading, setDrawDetailsLoading] = useState(false);
   const [drawDetailsError, setDrawDetailsError] = useState('');
@@ -248,6 +249,7 @@ export function MarketPage({ currentPath, onNavigate, preset, session }: MarketP
   useEffect(() => {
     if (!selectedDraw) {
       setDrawPreferences([]);
+    setSavedDrawPreferences([]);
       setDrawResult(null);
       setDrawDetailsError('');
       return undefined;
@@ -256,6 +258,7 @@ export function MarketPage({ currentPath, onNavigate, preset, session }: MarketP
     setDrawDetailsLoading(true);
     setDrawDetailsError('');
     setDrawPreferences([]);
+    setSavedDrawPreferences([]);
     setDrawResult(null);
     const reads: Array<Promise<unknown>> = [fetchJson<DrawPreference[]>(`/api/free-agency/draws/${encodeURIComponent(selectedDraw.id)}/preferences`)];
     if (selectedDraw.status === 'processed') reads.push(fetchJson<DrawResult>(`/api/free-agency/draws/${encodeURIComponent(selectedDraw.id)}/results`));
@@ -263,8 +266,10 @@ export function MarketPage({ currentPath, onNavigate, preset, session }: MarketP
       if (!active) return;
       if (preferencesRead.status === 'fulfilled') {
         setDrawPreferences(mapDrawPreferences(preferencesRead.value));
+        setSavedDrawPreferences(mapDrawPreferences(preferencesRead.value));
       } else {
         setDrawPreferences([]);
+    setSavedDrawPreferences([]);
         setDrawDetailsError('Your private preferences are unavailable.');
       }
       if (selectedDraw.status === 'processed' && resultRead) {
@@ -398,6 +403,7 @@ export function MarketPage({ currentPath, onNavigate, preset, session }: MarketP
         body: JSON.stringify({ player_ids: drawPreferences }),
       });
       setDrawPreferences(mapDrawPreferences(response));
+      setSavedDrawPreferences(mapDrawPreferences(response));
       setDrawNotice('Preferences saved. Only your team can view this ranked list.');
       invalidateData(['draw'], 'market');
     } catch (actionError) {
@@ -601,7 +607,7 @@ export function MarketPage({ currentPath, onNavigate, preset, session }: MarketP
       {mode !== 'scouting' && notice && !error ? <p className="market-page__status" role="status">{notice}</p> : null}
 
       <section className="market-page__workspace">
-        {mode === 'trades' || mode === 'loans' ? <nav aria-label="Trade workflows" className="market-page__workflow-links">
+        {mode === 'trades' || mode === 'loans' ? <nav aria-label="Trade workflows" className="market-page__workflow-links cdl-tabs">
           <Button aria-pressed={mode === 'trades'} onClick={() => selectMode('trades')} variant="secondary">Trades</Button>
           <Button aria-pressed={mode === 'loans'} onClick={() => selectMode('loans')} variant="secondary">Loans</Button>
         </nav> : null}
@@ -641,6 +647,7 @@ export function MarketPage({ currentPath, onNavigate, preset, session }: MarketP
             loading={loading}
             managerTeam={managerTeam}
             onOpenPlayer={openPlayer}
+            onRetry={() => setRefreshKey((key) => key + 1)}
             players={players}
           />
         ) : null}
@@ -677,6 +684,7 @@ export function MarketPage({ currentPath, onNavigate, preset, session }: MarketP
           onSave={() => void saveDrawPreferences()}
           onSelectDraw={setSelectedDrawId}
           preferences={drawPreferences}
+          preferencesDirty={drawPreferences.join() !== savedDrawPreferences.join()}
           saving={drawActionPending}
         /> : null}
       </section>
@@ -813,7 +821,7 @@ function DiscoveryPanel({
   );
 }
 
-function ScoutingPanel({ failed, loading, managerTeam, onOpenPlayer, players }: { failed: boolean; loading: boolean; managerTeam: SquadApiTeam; onOpenPlayer: (player: MarketPlayer) => void; players: MarketPlayer[] }) {
+function ScoutingPanel({ failed, loading, managerTeam, onOpenPlayer, onRetry, players }: { failed: boolean; loading: boolean; managerTeam: SquadApiTeam; onOpenPlayer: (player: MarketPlayer) => void; onRetry: () => void; players: MarketPlayer[] }) {
   const premierLeagueTeams = useMemo(
     () => Array.from(new Map(players.map((player) => [player.clubId, { id: player.clubId, name: player.clubName }])).values())
       .sort((left, right) => left.name.localeCompare(right.name))
@@ -835,6 +843,11 @@ function ScoutingPanel({ failed, loading, managerTeam, onOpenPlayer, players }: 
     return Array.from(groups.values()).sort((left, right) => left.name.localeCompare(right.name));
   }, [players]);
 
+  if (loading && players.length === 0) return <div aria-label="Loading scouting players" className="market-page__scouting-loading" role="status">Loading players…</div>;
+  if (failed && players.length === 0) return <div className="market-page__empty" role="alert"><CircleAlert aria-hidden="true" size={22} /><strong>Scouting data is unavailable</strong><Button onClick={onRetry} type="button" variant="secondary">Retry</Button></div>;
+
+  if (players.length === 0) return <div className="market-page__empty"><Binoculars aria-hidden="true" size={22} /><strong>No players are available</strong></div>;
+
   return (
     <>
       <ScoutingCarousel
@@ -842,7 +855,6 @@ function ScoutingPanel({ failed, loading, managerTeam, onOpenPlayer, players }: 
         groups={premierLeagueTeams}
         loading={loading}
         managerTeam={managerTeam}
-        navigationLabel="Premier League team navigation"
         onOpenPlayer={onOpenPlayer}
         playerPoolLabel="Premier League players"
         sectionLabel="Scouting by Premier League team"
@@ -853,7 +865,6 @@ function ScoutingPanel({ failed, loading, managerTeam, onOpenPlayer, players }: 
         groups={cdlTeams}
         loading={loading}
         managerTeam={managerTeam}
-        navigationLabel="CDL team navigation"
         onOpenPlayer={onOpenPlayer}
         playerPoolLabel="CDL team players"
         sectionLabel="Scouting by CDL team"
@@ -869,12 +880,11 @@ interface ScoutingGroup {
   players: MarketPlayer[];
 }
 
-function ScoutingCarousel({ failed, groups, loading, managerTeam, navigationLabel, onOpenPlayer, playerPoolLabel, sectionLabel, teamsLabel }: {
+function ScoutingCarousel({ failed, groups, loading, managerTeam, onOpenPlayer, playerPoolLabel, sectionLabel, teamsLabel }: {
   failed: boolean;
   groups: ScoutingGroup[];
   loading: boolean;
   managerTeam: SquadApiTeam;
-  navigationLabel: string;
   onOpenPlayer: (player: MarketPlayer) => void;
   playerPoolLabel: string;
   sectionLabel: string;
@@ -882,25 +892,6 @@ function ScoutingCarousel({ failed, groups, loading, managerTeam, navigationLabe
 }) {
   const [api, setApi] = useState<CarouselApi>();
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [selectedPositionIndex, setSelectedPositionIndex] = useState(0);
-  const maxRowsByPosition = useMemo<Record<string, number>>(() => {
-    const countsByTeam = new Map<string, Map<string, number>>();
-    for (const team of groups) {
-      const counts = countsByTeam.get(team.id) ?? new Map<string, number>();
-      for (const player of team.players) {
-        counts.set(player.position, (counts.get(player.position) ?? 0) + 1);
-      }
-      countsByTeam.set(team.id, counts);
-    }
-
-    return Object.fromEntries(scoutingPositionGroups.map(({ value }) => {
-      const maxCount = Math.max(0, ...Array.from(countsByTeam.values(), (counts) => counts.get(value) ?? 0));
-      return [value, Math.max(1, Math.ceil(maxCount / SCOUTING_PLAYER_COLUMNS))];
-    }));
-  }, [groups]);
-  const maxPositionHeightRem = Math.max(...scoutingPositionGroups.map(({ value }) => SCOUTING_POSITION_CHROME_REM + (maxRowsByPosition[value] ?? 1) * SCOUTING_PLAYER_ROW_REM));
-  const teamContainerHeightRem = Math.max(SCOUTING_TEAM_CONTAINER_REM, Math.ceil((maxPositionHeightRem + SCOUTING_TEAM_CHROME_REM) * 2) / 2);
-
   useEffect(() => {
     if (!api) return undefined;
     const syncSelectedTeam = () => setSelectedIndex(api.selectedScrollSnap());
@@ -949,15 +940,18 @@ function ScoutingCarousel({ failed, groups, loading, managerTeam, navigationLabe
     };
   }, [api]);
 
-  if (loading && groups.length === 0) return <div aria-label={`Loading ${playerPoolLabel.toLowerCase()}`} className="market-page__scouting-loading" role="status">Loading {playerPoolLabel.toLowerCase()}…</div>;
+  if (loading && groups.length === 0) return <div aria-label={`Loading ${playerPoolLabel.toLowerCase()}`} className="market-page__scouting-loading" role="status">Loading {playerPoolLabel}…</div>;
   if (failed && groups.length === 0) return <div className="market-page__empty" role="alert"><CircleAlert aria-hidden="true" size={22} /><strong>Scouting data is unavailable</strong></div>;
-  if (groups.length === 0) return <div className="market-page__empty"><Binoculars aria-hidden="true" size={22} /><strong>No {playerPoolLabel.toLowerCase()} are available</strong></div>;
+  if (groups.length === 0) return <div className="market-page__empty"><Binoculars aria-hidden="true" size={22} /><strong>No {playerPoolLabel} are available</strong></div>;
 
   const activeTeam = groups[Math.min(selectedIndex, groups.length - 1)] ?? groups[0];
   return (
     <section aria-label={sectionLabel} className="market-page__scouting">
       <header className="market-page__scouting-header">
-        <p className="eyebrow">{teamsLabel}</p>
+        <h2>{teamsLabel}</h2>
+        <select aria-label={`Choose from ${teamsLabel}`} onChange={(event) => api?.scrollTo(Number(event.target.value))} value={Math.min(selectedIndex, groups.length - 1)}>
+          {groups.map((team, index) => <option key={team.id} value={index}>{team.name}</option>)}
+        </select>
       </header>
       {failed ? <p className="market-page__status" role="status">Some scouting data could not be refreshed. Showing the available players.</p> : null}
       <Carousel aria-label={teamsLabel} className="market-page__scouting-carousel" opts={{ align: "center", loop: groups.length > 1 }} setApi={setApi}>
@@ -967,12 +961,8 @@ function ScoutingCarousel({ failed, groups, loading, managerTeam, navigationLabe
               isActive={team.id === activeTeam.id}
               key={team.id}
               managerTeam={managerTeam}
-              maxRowsByPosition={maxRowsByPosition}
               onOpenPlayer={onOpenPlayer}
-              teamContainerHeightRem={teamContainerHeightRem}
-              onPositionChange={setSelectedPositionIndex}
               players={team.players}
-              selectedPositionIndex={selectedPositionIndex}
               teamName={team.name}
             />
           ))}
@@ -980,123 +970,33 @@ function ScoutingCarousel({ failed, groups, loading, managerTeam, navigationLabe
         <CarouselPrevious aria-label={`Previous team from ${activeTeam.name}`} />
         <CarouselNext aria-label={`Next team from ${activeTeam.name}`} />
       </Carousel>
-      <nav aria-label={navigationLabel} className="market-page__scouting-team-dots">
-        {groups.map((team, index) => (
-          <button
-            aria-current={index === selectedIndex ? 'true' : undefined}
-            aria-label={`Go to ${team.name}`}
-            className={`market-page__scouting-team-dot${index === selectedIndex ? ' is-selected' : ''}`}
-            key={team.id}
-            onClick={() => api?.scrollTo(index)}
-            type="button"
-          />
-        ))}
-      </nav>
     </section>
   );
 }
 
 
-const SCOUTING_PLAYER_COLUMNS = 4;
-const SCOUTING_TEAM_CONTAINER_REM = 30;
-const SCOUTING_TEAM_CHROME_REM = 4;
-const SCOUTING_POSITION_CHROME_REM = 2.5;
-const SCOUTING_PLAYER_ROW_REM = 5.15;
-
-function ScoutingTeamCard({ isActive, managerTeam, maxRowsByPosition, onOpenPlayer, onPositionChange, players, selectedPositionIndex, teamContainerHeightRem, teamName }: { isActive: boolean; managerTeam: SquadApiTeam; maxRowsByPosition: Record<string, number>; onOpenPlayer: (player: MarketPlayer) => void; onPositionChange: (index: number) => void; players: MarketPlayer[]; selectedPositionIndex: number; teamContainerHeightRem: number; teamName: string }) {
-  const positionViewportRef = useRef<HTMLDivElement | null>(null);
-  const scrollEndRef = useRef<HTMLDivElement | null>(null);
-  const selectedPositionIndexRef = useRef(selectedPositionIndex);
-  selectedPositionIndexRef.current = selectedPositionIndex;
-
-  useEffect(() => {
-    const viewport = positionViewportRef.current;
-    const scrollEnd = scrollEndRef.current;
-    const forwards = viewport?.querySelector<HTMLElement>('[data-scouting-position="FWD"]');
-    if (!viewport || !scrollEnd || !forwards) return undefined;
-
-    const updateScrollEndSpace = () => {
-      scrollEnd.style.height = `${Math.max(0, viewport.clientHeight - forwards.getBoundingClientRect().height)}px`;
-    };
-
-    updateScrollEndSpace();
-    const observer = new ResizeObserver(updateScrollEndSpace);
-    observer.observe(viewport);
-    observer.observe(forwards);
-    return () => observer.disconnect();
-  }, [teamContainerHeightRem]);
-
-  useEffect(() => {
-    if (!isActive) return;
-    const viewport = positionViewportRef.current;
-    const group = scoutingPositionGroups[selectedPositionIndexRef.current];
-    if (!viewport || !group) return;
-    scrollScoutingPositionIntoView(viewport, group.value, 'auto');
-  }, [isActive]);
-
-  const handlePositionScroll = () => {
-    const viewport = positionViewportRef.current;
-    if (!viewport) return;
-    const viewportTop = viewport.getBoundingClientRect().top;
-    const activationLine = viewportTop + Math.min(72, viewport.clientHeight * 0.2);
-    let visiblePositionIndex = 0;
-    scoutingPositionGroups.forEach(({ value }, index) => {
-      const section = viewport.querySelector<HTMLElement>(`[data-scouting-position="${value}"]`);
-      if (section && section.getBoundingClientRect().top <= activationLine) visiblePositionIndex = index;
-    });
-    if (visiblePositionIndex !== selectedPositionIndex) onPositionChange(visiblePositionIndex);
-  };
-
-  const navigateToPosition = (index: number) => {
-    const group = scoutingPositionGroups[index];
-    const viewport = positionViewportRef.current;
-    if (!group || !viewport) return;
-    onPositionChange(index);
-    scrollScoutingPositionIntoView(viewport, group.value, 'smooth');
-  };
-
+function ScoutingTeamCard({ isActive, managerTeam, onOpenPlayer, players, teamName }: { isActive: boolean; managerTeam: SquadApiTeam; onOpenPlayer: (player: MarketPlayer) => void; players: MarketPlayer[]; teamName: string }) {
   return (
     <CarouselItem aria-label={teamName} className="market-page__scouting-slide">
-      <div className="market-page__scouting-team" style={{ height: `${teamContainerHeightRem}rem` }}>
+      <div className="market-page__scouting-team" inert={!isActive}>
         <header className="market-page__scouting-team-header">
-          <h2>{teamName}</h2>
-          <nav aria-label={`${teamName} position navigation`} className="market-page__scouting-position-dots">
-            {scoutingPositionGroups.map(({ label }, index) => (
-              <button
-                aria-current={index === selectedPositionIndex ? 'true' : undefined}
-                aria-label={`Go to ${label} at ${teamName}`}
-                className={`market-page__scouting-position-dot${index === selectedPositionIndex ? ' is-selected' : ''}`}
-                key={label}
-                onClick={() => navigateToPosition(index)}
-                type="button"
-              />
-            ))}
-          </nav>
+          <h3>{teamName}</h3>
+          <span>{players.length}</span>
         </header>
-        <div
-          aria-label={`${teamName} players by position`}
-          className="market-page__scouting-position-viewport"
-          onScroll={handlePositionScroll}
-          ref={positionViewportRef}
-          role="region"
-          tabIndex={0}
-        >
-          <div className="market-page__scouting-position-stack">
+        <div aria-label={`${teamName} players by position`} className="market-page__scouting-position-stack" role="region">
             {scoutingPositionGroups.map(({ label, value }) => {
               const positionPlayers = players
                 .filter((player) => player.position === value)
                 .sort((left, right) => comparePlayers(left, right, 'points'));
-              const positionHeight = SCOUTING_POSITION_CHROME_REM + (maxRowsByPosition[value] ?? 1) * SCOUTING_PLAYER_ROW_REM;
               return (
                 <section
                   aria-label={`${label} at ${teamName}`}
                   className={`market-page__scouting-position market-page__scouting-position--${value.toLowerCase()}`}
                   data-scouting-position={value}
                   key={value}
-                  style={{ height: `${positionHeight}rem` }}
                 >
                   <header className="market-page__scouting-position-header">
-                    <h3>{label}</h3>
+                    <h4>{label}</h4>
                     <span>{positionPlayers.length}</span>
                   </header>
                   {positionPlayers.length > 0 ? (
@@ -1118,8 +1018,6 @@ function ScoutingTeamCard({ isActive, managerTeam, maxRowsByPosition, onOpenPlay
                 </section>
               );
             })}
-            <div aria-hidden="true" className="market-page__scouting-scroll-end" ref={scrollEndRef} />
-          </div>
         </div>
       </div>
     </CarouselItem>
@@ -1135,14 +1033,6 @@ function ScoutingAvailabilityFlag({ player }: { player: MarketPlayer }) {
   const Icon = issue.severity === 'critical' ? CircleX : CircleAlert;
   const chance = availabilityChance(player.chanceOfPlaying);
   return <span aria-label={`Availability: ${issue.label}`} className={`market-page__scouting-availability-flag ${issue.severity}`} title={`Availability: ${issue.label}`}>{chance !== null ? <span aria-hidden="true" className="market-page__scouting-availability-chance">{chance}</span> : <Icon aria-hidden="true" size={13} />}</span>;
-}
-
-function scrollScoutingPositionIntoView(viewport: HTMLElement, position: string, behavior: ScrollBehavior) {
-  const section = viewport.querySelector<HTMLElement>(`[data-scouting-position="${position}"]`);
-  if (!section) return;
-  const viewportTop = viewport.getBoundingClientRect().top;
-  const sectionTop = section.getBoundingClientRect().top;
-  viewport.scrollTo({ top: viewport.scrollTop + sectionTop - viewportTop, behavior });
 }
 
 const scoutingPositionGroups: Array<{ label: string; value: string }> = [
@@ -1199,7 +1089,7 @@ function MarketPlayerRow({ managerTeam, onOpen, player }: { managerTeam: SquadAp
     >
       <TableCell className="market-page__player-cell">
         <div className="market-page__player-identity">
-          <PlayerCard className="market-page__list-player-card" formPosition="beside" layout="list" player={toPlayerCardPlayer(player, ownershipToneFor(player, managerTeam))} showPositionMarker={false} size="sm" />
+          <PlayerCard className="market-page__list-player-card" row formPosition="beside" layout="list" player={toPlayerCardPlayer(player, ownershipToneFor(player, managerTeam))} showPositionMarker={false} size="sm" />
         </div>
       </TableCell>
       <TableCell><strong className="market-page__list-points">{formatInteger(player.points)}</strong></TableCell>
@@ -1216,7 +1106,7 @@ function InterestsPanel({ failed, interests, loading, managerTeam, onBrowse, onO
       {loading ? <p role="status">Loading Interests…</p> : null}
       {!loading && failed ? <p role="alert">Interests unavailable. <Button onClick={onRetry} type="button" variant="secondary">Retry</Button></p> : null}
       {!loading && !failed && interests.length === 0 ? <EmptyActivity icon={<Bookmark aria-hidden="true" size={23} />} onAction={onBrowse} action="Find a player" title="No Interests" /> : null}
-      {!loading && !failed && interests.length > 0 ? <div className="market-page__activity-list">{interests.map((interest) => <article className="market-page__activity-row" key={interest.id}><button aria-label={`View ${interest.player.displayName} details`} className="market-page__player-identity" onClick={() => onOpenPlayer(interest.player)} type="button"><PlayerCard formPosition="beside" layout="list" player={toPlayerCardPlayer(interest.player, ownershipToneFor(interest.player, managerTeam))} showPositionMarker={false} size="xs" /></button><Button aria-label={`Remove ${interest.player.displayName} from Interests`} disabled={pendingAction === interest.id} onClick={() => void onRemove(interest)} type="button" variant="ghost">{pendingAction === interest.id ? 'Removing…' : 'Remove'}</Button></article>)}</div> : null}
+      {!loading && !failed && interests.length > 0 ? <div className="market-page__activity-list">{interests.map((interest) => <article className="market-page__activity-row" key={interest.id}><button aria-label={`View ${interest.player.displayName} details`} className="market-page__player-identity" onClick={() => onOpenPlayer(interest.player)} type="button"><PlayerCard row formPosition="beside" layout="list" player={toPlayerCardPlayer(interest.player, ownershipToneFor(interest.player, managerTeam))} showPositionMarker={false} size="xs" /></button><Button aria-label={`Remove ${interest.player.displayName} from Interests`} disabled={pendingAction === interest.id} onClick={() => void onRemove(interest)} type="button" variant="ghost">{pendingAction === interest.id ? 'Removing…' : 'Remove'}</Button></article>)}</div> : null}
     </section>
   );
 }
@@ -1239,7 +1129,7 @@ function TradesPanel({ approvalFailed, approvalLoading, approvalNotice, approval
       })}</div> : null}
     </section>
     {canReviewTrades ? <section aria-label="Trade approvals" className="market-page__activity-panel">
-      <div className="market-page__trade-approval-heading"><h2>Trade approvals</h2><span>Eligible decisions</span></div>
+      <div className="market-page__trade-approval-heading"><h2>Trade approvals</h2></div>
       {approvalNotice ? <p role="status">{approvalNotice}</p> : null}
       {approvalLoading ? <p role="status">Loading eligible approvals…</p> : null}
       {approvalFailed ? <p role="alert">Approval queue unavailable. <Button onClick={onApprovalRetry} type="button" variant="secondary">Retry</Button></p> : null}
@@ -1253,7 +1143,7 @@ function TradesPanel({ approvalFailed, approvalLoading, approvalNotice, approval
   </div>;
 }
 
-function FreeAgencyDrawPanel({ availablePlayers, canManageDraws, draw, drawActionPending, drawDetailsError, drawDetailsLoading, drawError, drawLoadStatus, drawManagementError, drawManagementNotice, drawManagementPending, drawNotice, drawResult, draws, loadingPlayers, onAddPlayer, onCreateDraw, onManageDraw, onMovePreference, onRefresh, onRemovePlayer, onSave, onSelectDraw, preferences, saving }: {
+function FreeAgencyDrawPanel({ availablePlayers, canManageDraws, draw, drawActionPending, drawDetailsError, drawDetailsLoading, drawError, drawLoadStatus, drawManagementError, drawManagementNotice, drawManagementPending, drawNotice, drawResult, draws, loadingPlayers, onAddPlayer, onCreateDraw, onManageDraw, onMovePreference, onRefresh, onRemovePlayer, onSave, onSelectDraw, preferences, preferencesDirty, saving }: {
   availablePlayers: MarketPlayer[];
   canManageDraws: boolean;
   draw: FreeAgencyDraw | null;
@@ -1278,6 +1168,7 @@ function FreeAgencyDrawPanel({ availablePlayers, canManageDraws, draw, drawActio
   onSave: () => void;
   onSelectDraw: (drawId: string) => void;
   preferences: string[];
+  preferencesDirty: boolean;
   saving: boolean;
 }) {
   const [playerQuery, setPlayerQuery] = useState('');
@@ -1302,38 +1193,23 @@ function FreeAgencyDrawPanel({ availablePlayers, canManageDraws, draw, drawActio
         <div><span className="eyebrow">Free agency</span><h2>{draw ? `Gameweek ${draw.gameweek}` : 'Draw preferences'}</h2></div>
         {draws.length > 1 ? <label><span>Draw</span><select aria-label="Select free agency draw" onChange={(event) => onSelectDraw(event.target.value)} value={draw?.id ?? ''}>{draws.map((item) => <option key={item.id} value={item.id}>GW {item.gameweek} · {formatDrawStatus(item.status)}</option>)}</select></label> : null}
       </header>
-      {draw ? <p className="market-page__draw-meta"><StatusBadge status={draw.status} /><span>Closes {formatDrawDate(draw.closes_at)}</span>{draw.opens_at ? <span>Opens {formatDrawDate(draw.opens_at)}</span> : null}</p> : null}
+      {draw ? <p className="market-page__draw-meta"><StatusBadge status={draw.status} /><span>Closes {formatDrawDate(draw.closes_at)}</span>{draw.opens_at && draw.status === 'scheduled' ? <span>Opens {formatDrawDate(draw.opens_at)}</span> : null}</p> : null}
       {drawLoadStatus === 'loading' ? <p role="status">Refreshing draws…</p> : null}
       {drawLoadStatus === 'error' ? <p role="alert">{drawError} <Button onClick={onRefresh} type="button" variant="secondary">Retry</Button></p> : null}
-      {canManageDraws ? <section aria-label="Commissioner draw controls" className="market-page__draw-admin">
-        <h3>Commissioner controls</h3>
-        <div className="market-page__draw-create">
-          <label><span>Gameweek</span><input aria-label="New draw gameweek" min="1" onChange={(event) => setNewDrawGameweek(event.target.value)} type="number" value={newDrawGameweek} /></label>
-          <label><span>Opens at (optional)</span><input aria-label="New draw opens at" onChange={(event) => setNewDrawOpensAt(event.target.value)} type="datetime-local" value={newDrawOpensAt} /></label>
-          <label><span>Closes at</span><input aria-label="New draw closes at" onChange={(event) => setNewDrawClosesAt(event.target.value)} type="datetime-local" value={newDrawClosesAt} /></label>
-          <Button disabled={drawManagementPending || Number(newDrawGameweek) < 1 || !newDrawClosesAt} onClick={() => void onCreateDraw(Number(newDrawGameweek), newDrawOpensAt ? new Date(newDrawOpensAt).toISOString() : '', new Date(newDrawClosesAt).toISOString())} type="button">{drawManagementPending ? 'Saving…' : 'Create draw'}</Button>
-        </div>
-        {draw ? <div className="market-page__draw-admin-actions">
-          {draw.status === 'scheduled' ? <Button disabled={drawManagementPending || !drawCanOpen(draw)} onClick={() => void onManageDraw(draw, 'open')} type="button" variant="secondary">Open preferences</Button> : null}
-          {draw.status === 'open_for_preferences' ? <Button disabled={drawManagementPending} onClick={() => void onManageDraw(draw, 'lock')} type="button" variant="secondary">Lock draw</Button> : null}
-          {draw.status === 'locked' ? <Button disabled={drawManagementPending || !drawCanProcess(draw)} onClick={() => void onManageDraw(draw, 'process')} type="button" variant="secondary">Process draw</Button> : null}
-        </div> : null}
-        {drawManagementNotice ? <p role={drawManagementError ? 'alert' : 'status'}>{drawManagementNotice}</p> : null}
-      </section> : null}
       {!draw && draws.length === 0 ? <p>No free agency draws are scheduled.</p> : null}
       {draw ? <>
         {drawDetailsLoading ? <p role="status">Loading your private preferences…</p> : null}
         {drawDetailsError ? <p role="alert">{drawDetailsError} <Button onClick={onRefresh} type="button" variant="secondary">Retry</Button></p> : null}
-        {drawNotice ? <p role="status">{drawNotice}</p> : null}
         {mayEdit ? <>
-          <h3>Rank your player preferences</h3>
+          <h3>Rank your player preferences <span>{preferences.length}</span></h3>
+          {preferences.length === 0 ? <p className="market-page__draw-empty">No players ranked</p> : null}
           <ol aria-label="Ranked draw preferences" className="market-page__draw-preferences">
             {preferences.map((playerId, index) => <li key={playerId}><span className="market-page__draw-rank">{index + 1}</span><strong>{preferenceNames[index]}</strong><div className="market-page__draw-row-actions"><Button aria-label={`Move ${preferenceNames[index]} up`} disabled={index === 0 || saving} onClick={() => onMovePreference(index, -1)} type="button" variant="ghost"><MoveUp aria-hidden="true" size={16} /></Button><Button aria-label={`Move ${preferenceNames[index]} down`} disabled={index === preferences.length - 1 || saving} onClick={() => onMovePreference(index, 1)} type="button" variant="ghost"><MoveDown aria-hidden="true" size={16} /></Button><Button aria-label={`Remove ${preferenceNames[index]}`} disabled={saving} onClick={() => onRemovePlayer(playerId)} type="button" variant="ghost">Remove</Button></div></li>)}
           </ol>
+          <Button className="market-page__draw-save" disabled={drawActionPending || drawDetailsLoading || !preferencesDirty} onClick={onSave} type="button">{drawActionPending ? 'Saving…' : 'Save preferences'}</Button>
+          {drawNotice ? <p role="status">{drawNotice}</p> : null}
           <label className="market-page__draw-search"><span>Add an available player</span><input onChange={(event) => setPlayerQuery(event.target.value)} placeholder="Search players" value={playerQuery} /></label>
-          {loadingPlayers ? <p role="status">Loading available players…</p> : availablePlayers.length === 0 ? <p>No unowned players are available in the current player pool.</p> : availableMatches.length === 0 ? <p>No matching available players.</p> : <ul className="market-page__draw-candidates">{availableMatches.map((player) => <li key={player.id}><span>{player.displayName} <small>{positionLabel(player.position)} · {player.club}</small></span><Button disabled={drawActionPending} onClick={() => onAddPlayer(player.id)} type="button" variant="secondary">Add</Button></li>)}</ul>}
-          <Button disabled={drawActionPending || drawDetailsLoading} onClick={onSave} type="button">{drawActionPending ? 'Saving…' : 'Save preferences'}</Button>
-          <p className="market-page__draw-privacy">Your ranked preferences stay private to your team.</p>
+          {loadingPlayers ? <p role="status">Loading available players…</p> : availablePlayers.length === 0 ? <p>No unowned players are available in the current player pool.</p> : availableMatches.length === 0 ? <p>No matching available players.</p> : <ul className="market-page__draw-candidates">{availableMatches.map((player) => <li key={player.id}><span>{player.displayName} <small>{normalizePosition(player.position)} · {player.club}</small></span><Button disabled={drawActionPending} onClick={() => onAddPlayer(player.id)} type="button" variant="secondary">Add</Button></li>)}</ul>}
         </> : null}
         {!mayEdit && !drawDetailsLoading ? <>
           <h3>Your saved preferences</h3>
@@ -1346,6 +1222,21 @@ function FreeAgencyDrawPanel({ availablePlayers, canManageDraws, draw, drawActio
           {drawResult.awards.length ? <ul className="market-page__draw-awards">{drawResult.awards.map((award) => <li key={`${award.draft_team_id}-${award.player_id}`}><span>{award.team_name}</span><strong>{award.player_name}</strong></li>)}</ul> : <p>No players were awarded in this draw.</p>}
         </> : null}
       </> : null}
+      {canManageDraws ? <details aria-label="Commissioner draw controls" className="market-page__draw-admin" open={!draw}>
+        <summary>Commissioner controls</summary>
+        <div className="market-page__draw-create">
+          <label><span>Gameweek</span><input aria-label="New draw gameweek" min="1" onChange={(event) => setNewDrawGameweek(event.target.value)} type="number" value={newDrawGameweek} /></label>
+          <label><span>Opens at (optional)</span><input aria-label="New draw opens at" onChange={(event) => setNewDrawOpensAt(event.target.value)} type="datetime-local" value={newDrawOpensAt} /></label>
+          <label><span>Closes at</span><input aria-label="New draw closes at" onChange={(event) => setNewDrawClosesAt(event.target.value)} type="datetime-local" value={newDrawClosesAt} /></label>
+          <Button disabled={drawManagementPending || Number(newDrawGameweek) < 1 || !newDrawClosesAt} onClick={() => void onCreateDraw(Number(newDrawGameweek), newDrawOpensAt ? new Date(newDrawOpensAt).toISOString() : '', new Date(newDrawClosesAt).toISOString())} type="button">{drawManagementPending ? 'Saving…' : 'Create draw'}</Button>
+        </div>
+        {draw ? <div className="market-page__draw-admin-actions">
+          {draw.status === 'scheduled' ? <Button disabled={drawManagementPending || !drawCanOpen(draw)} onClick={() => void onManageDraw(draw, 'open')} type="button" variant="secondary">Open preferences</Button> : null}
+          {draw.status === 'open_for_preferences' ? <Button disabled={drawManagementPending} onClick={() => void onManageDraw(draw, 'lock')} type="button" variant="secondary">Lock draw</Button> : null}
+          {draw.status === 'locked' ? <Button disabled={drawManagementPending || !drawCanProcess(draw)} onClick={() => void onManageDraw(draw, 'process')} type="button" variant="secondary">Process draw</Button> : null}
+        </div> : null}
+        {drawManagementNotice ? <p role={drawManagementError ? 'alert' : 'status'}>{drawManagementNotice}</p> : null}
+      </details> : null}
     </section>
   );
 }
@@ -1790,10 +1681,6 @@ function formatInteger(value: number | null): string {
 
 function formatMetric(value: number | null): string {
   return value === null || Number.isNaN(value) ? '—' : value.toFixed(1);
-}
-
-function positionLabel(position: string): string {
-  return ({ GKP: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward' } as Record<string, string>)[position] ?? position;
 }
 
 function normalizePosition(position: string): string {

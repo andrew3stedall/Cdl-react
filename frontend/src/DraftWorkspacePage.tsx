@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Clock3, RotateCw, ShieldCheck, Users } from 'lucide-react';
 
 import { Button } from './components/ui/button';
@@ -59,6 +59,9 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
   const [clockEnabled, setClockEnabled] = useState(false);
   const [pickSeconds, setPickSeconds] = useState(90);
   const [queue, setQueue] = useState<string[]>([]);
+  const [queueDirty, setQueueDirty] = useState(false);
+  const queueDirtyRef = useRef(false);
+  const [confirmingPlayerId, setConfirmingPlayerId] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -67,6 +70,22 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
   const [correctionReason, setCorrectionReason] = useState('');
   const [, setClockTick] = useState(0);
 
+  const markQueueDirty = useCallback((dirty: boolean) => {
+    queueDirtyRef.current = dirty;
+    setQueueDirty(dirty);
+  }, []);
+
+  /* The room is polled, so a queue the manager is still editing must win over
+     the saved one. Players drafted meanwhile are dropped from it. */
+  const syncQueue = useCallback((state: DraftRoom | null) => {
+    if (!queueDirtyRef.current) {
+      setQueue(state?.my_queue ?? []);
+      return;
+    }
+    const available = new Set((state?.available_players ?? []).map((player) => player.id));
+    setQueue((current) => current.filter((id) => available.has(id)));
+  }, []);
+
   const refresh = useCallback(async () => {
     const [state, availability] = await Promise.all([
       request<DraftRoom | null>(apiBase, ''),
@@ -74,8 +93,8 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
     ]);
     setRoom(state);
     setDraftAvailability(availability);
-    setQueue(state?.my_queue ?? []);
-  }, [apiBase]);
+    syncQueue(state);
+  }, [apiBase, syncQueue]);
 
   useEffect(() => {
     let alive = true;
@@ -91,7 +110,7 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
         setTeams(teamRows);
         setDraftAvailability(availability);
         setManualOrder(teamRows.map((team) => team.id));
-        setQueue(state?.my_queue ?? []);
+        syncQueue(state);
         setError(null);
       } catch (cause) {
         if (alive) setError(cause instanceof Error ? cause.message : 'Draft room could not be loaded.');
@@ -101,13 +120,14 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
     const timer = window.setInterval(() => { void refresh().catch(() => undefined); }, 5000);
     const clockTimer = window.setInterval(() => setClockTick((tick) => tick + 1), 1000);
     return () => { alive = false; window.clearInterval(timer); window.clearInterval(clockTimer); };
-  }, [apiBase, refresh]);
+  }, [apiBase, refresh, syncQueue]);
 
-  const run = async (path: string, body?: unknown, method = 'POST') => {
+  const run = async (path: string, body?: unknown, method = 'POST', onSaved?: () => void) => {
     setBusy(true);
     setError(null);
     try {
       await request(apiBase, path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      onSaved?.();
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Draft action failed.');
@@ -116,8 +136,14 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
     }
   };
 
+  const toggleQueued = (playerId: string) => {
+    setQueue((current) => current.includes(playerId) ? current.filter((id) => id !== playerId) : [...current, playerId]);
+    markQueueDirty(true);
+  };
+
   const pick = (playerId: string) => {
     if (!room?.current_team_id) return;
+    setConfirmingPlayerId(null);
     const payload = { player_id: playerId, idempotency_key: crypto.randomUUID() };
     const path = commissionerAllowed && room.current_team_id !== activeTeamId
       ? `/commissioner-pick/${encodeURIComponent(room.current_team_id)}`
@@ -146,6 +172,7 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
     : null;
   const activeTeamId = room?.my_team_id ?? teamId;
   const commissionerAllowed = room?.can_commission ?? canCommission;
+  const isMyTurn = Boolean(room?.status === 'active' && activeTeamId && room.current_team_id === activeTeamId);
   const canCompleteDraft = Boolean(room && teams.length > 0 && room.picks.length === room.rounds * teams.length);
   const canCorrectPicks = room?.status === 'active' || room?.status === 'paused';
 
@@ -210,12 +237,12 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
       {!room && !commissionerAllowed && <p className="draft-workspace__empty">The commissioner has not created a draft room.</p>}
 
       {room && <>
-        <section className="draft-workspace__turn" aria-label="Current pick">
+        <section className={`draft-workspace__turn${isMyTurn ? ' draft-workspace__turn--mine' : ''}`} aria-label="Current pick">
           <div className="draft-workspace__turn-icon"><Users size={20} /></div>
-          <div><span className="draft-workspace__eyebrow">{room.status === 'active' ? `Pick ${room.pick_number}` : room.status}</span>
+          <div><span className="draft-workspace__eyebrow">{room.status === 'active' ? `${isMyTurn ? 'Your pick' : 'On the clock'} · Pick ${room.pick_number}` : room.status}</span>
             <h2>{room.current_team_name ?? (room.status === 'complete' ? 'Draft complete' : 'Draft paused')}</h2>
           </div>
-          {room.clock_enabled && room.status === 'active' && <div className="draft-workspace__clock" aria-live="polite">
+          {room.clock_enabled && room.status === 'active' && <div aria-label="Pick clock" className={`draft-workspace__clock${currentClock !== null && currentClock <= 10 ? ' draft-workspace__clock--urgent' : ''}`} role="timer">
             <Clock3 size={17} /><span>{currentClock === null ? '—' : `${currentClock}s`}</span>
           </div>}
           {commissionerAllowed && <div className="draft-workspace__admin">
@@ -230,26 +257,32 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
         <div className="draft-workspace__grid">
           <section className="draft-workspace__pool">
             <div className="draft-workspace__section-title"><h2>Available players</h2><span>{filteredPlayers.length}</span></div>
-            <label className="draft-workspace__search">Find a player<input value={filter} onChange={(event) => setFilter(event.target.value)} /></label>
+            <label className="draft-workspace__search"><span className="sr-only">Find a player</span><input placeholder="Search players" type="search" value={filter} onChange={(event) => setFilter(event.target.value)} /></label>
+            {activeTeamId && <div className="draft-workspace__queue">
+              <span role="status">{queueDirty ? 'Unsaved queue' : 'Queue saved'} · {queue.length}</span>
+              {queueDirty && <Button disabled={busy} onClick={() => void run('/queue', { player_ids: queue }, 'PUT', () => markQueueDirty(false))}>Save queue</Button>}
+              {isMyTurn && <Button variant="secondary" disabled={busy || queueDirty || queue.length === 0} onClick={() => void run('/auto-pick', { idempotency_key: crypto.randomUUID() })}>Auto-pick</Button>}
+            </div>}
             <div className="draft-workspace__player-list">
               {filteredPlayers.slice(0, 300).map((player) => {
                 const isOnClock = room.status === 'active' && (room.current_team_id === activeTeamId || commissionerAllowed);
                 return <article key={player.id} className="draft-workspace__player">
                   <div><strong>{player.name}</strong><span>{player.position} · {player.cost == null ? 'Cost unavailable' : `£${(player.cost / 10).toFixed(1)}m`}</span></div>
                   <div className="draft-workspace__player-actions">
-                    <Button variant="secondary" aria-pressed={queue.includes(player.id)} onClick={() => setQueue((current) => current.includes(player.id) ? current.filter((id) => id !== player.id) : [...current, player.id])}>
+                    <Button variant="secondary" aria-pressed={queue.includes(player.id)} onClick={() => toggleQueued(player.id)}>
                       {queue.includes(player.id) ? `Queued ${queue.indexOf(player.id) + 1}` : 'Queue'}
                     </Button>
-                    <Button disabled={busy || !isOnClock || room.current_team_id == null} onClick={() => pick(player.id)}>
+                    {isOnClock && confirmingPlayerId === player.id ? <>
+                      <Button autoFocus disabled={busy} onClick={() => pick(player.id)}>Confirm pick</Button>
+                      <Button variant="ghost" onClick={() => setConfirmingPlayerId(null)}>Cancel</Button>
+                    </> : <Button variant={isOnClock ? 'primary' : 'secondary'} disabled={busy || !isOnClock || room.current_team_id == null} onClick={() => setConfirmingPlayerId(player.id)}>
                       {commissionerAllowed && room.current_team_id !== activeTeamId ? 'Pick for team' : 'Pick'}
-                    </Button>
+                    </Button>}
                   </div>
                 </article>;
               })}
               {filteredPlayers.length === 0 && <p className="draft-workspace__empty">No available players match.</p>}
             </div>
-            {activeTeamId && <Button variant="secondary" disabled={busy} onClick={() => void run('/queue', { player_ids: queue }, 'PUT')}>Save my queue ({queue.length})</Button>}
-            {activeTeamId && room.status === 'active' && room.current_team_id === activeTeamId && <Button variant="secondary" disabled={busy} onClick={() => void run('/auto-pick', { idempotency_key: crypto.randomUUID() })}>Auto-pick from my queue</Button>}
           </section>
 
           <aside className="draft-workspace__board">
@@ -277,7 +310,7 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
                   <Button disabled={busy || !correctionPlayer || correctionReason.trim().length < 5} onClick={() => void run(`/correction/${pick.pick_number}`, { player_id: correctionPlayer, reason: correctionReason })}>Save correction</Button>
                 </div>}
               </li>)}</ol>}
-            <h3>Recent activity</h3>
+            {room.events.length > 0 && <h3>Recent activity</h3>}
             <ul className="draft-workspace__events">{room.events.slice(0, 8).map((event) => <li key={event.id}>{event.type.replaceAll('_', ' ')}</li>)}</ul>
           </aside>
         </div>

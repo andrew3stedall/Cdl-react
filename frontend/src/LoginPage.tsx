@@ -148,7 +148,7 @@ export function LoginPage({
         </form>
 
         {googleClientId || appleEnabled || passkeyEnabled ? (
-          <section className="google-login login-google-redesigned" aria-label="Google sign-in">
+          <section className="google-login login-google-redesigned" aria-label="Other sign-in options">
             <div className="login-divider-row">
               <span />
               <p>or continue with</p>
@@ -162,7 +162,7 @@ export function LoginPage({
             ) : null}
             {appleEnabled ? (
               <button className="login-provider-button login-provider-button-apple" onClick={onAppleSignIn} type="button">
-                <span aria-hidden="true" className="login-provider-icon"></span>
+                <svg aria-hidden="true" fill="currentColor" height="19" viewBox="0 0 24 24" width="19"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.300.8 1.100 1.700 2.400 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7 2-1.100 2.800-2.200c.9-1.300 1.200-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.800zM14.100 5.800c.600-.800 1.100-1.900 1-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.900 1 .1 2.100-.5 2.700-1.300z" /></svg>
                 Continue with Apple
               </button>
             ) : null}

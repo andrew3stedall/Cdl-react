@@ -177,7 +177,6 @@ textarea:focus-visible {
 .nav-item:focus-visible {
   background: var(--secondary);
   border-color: var(--border);
-  outline: none;
 }
 
 .nav-item.active {
@@ -220,10 +219,12 @@ textarea:focus-visible {
   border-radius: var(--radius);
   cursor: pointer;
   display: inline-flex;
+  font-size: 0.875rem;
+  font-weight: 650;
   gap: 0.45rem;
   justify-content: center;
-  min-height: 2.4rem;
-  padding: 0.55rem 0.85rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.95rem;
   text-decoration: none;
 }
 
@@ -250,7 +251,7 @@ textarea:focus-visible {
 }
 
 .ui-button:disabled {
-  cursor: wait;
+  cursor: not-allowed;
   opacity: 0.6;
 }
 
@@ -411,4 +412,56 @@ textarea:focus-visible {
   .shell-actions {
     justify-content: flex-start;
   }
+}
+
+:where(a, button, summary, [role='button'], [tabindex='0']):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+:where(a) {
+  color: var(--theme-primary-text, var(--primary));
+}
+
+/* Shared tab strip for sub-views inside a page. */
+.cdl-tabs {
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 0.25rem;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cdl-tabs > .ui-button {
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  color: var(--muted-foreground);
+  flex: 0 0 auto;
+  padding-inline: 0.8rem;
+}
+
+.cdl-tabs > .ui-button:hover { color: var(--foreground); }
+
+.cdl-tabs > .ui-button:focus-visible { outline-offset: -3px; }
+
+.cdl-tabs > .ui-button[aria-current='page'],
+.cdl-tabs > .ui-button[aria-pressed='true'] {
+  border-bottom-color: var(--primary);
+  color: var(--theme-primary-text, var(--primary));
+}
+
+.route-not-found { align-content: start; justify-items: start; padding-top: 2rem; }
+
+:where(.ui-card h2, .league-page__content > h2) {
+  font-size: var(--cdl-type-section-title);
+  margin: 0;
+}
+
+.route-not-found { justify-items: center; padding-top: 4rem; text-align: center; }
+
+@media (max-width: 520px) {
+  .cdl-tabs > .ui-button { font-size: 0.8125rem; padding-inline: 0.5rem; }
 }

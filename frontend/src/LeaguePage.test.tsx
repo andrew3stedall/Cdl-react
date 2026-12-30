@@ -711,6 +711,17 @@ describe('LeaguePage', () => {
     act(() => root.unmount());
   });
 
+  test('shows standings form as results rather than player score bands', async () => {
+    const { container, root } = await renderPage('/league/table');
+    const markers = Array.from(container.querySelectorAll('.league-table__result'));
+    expect(markers.length).toBeGreaterThan(0);
+    markers.forEach((marker) => {
+      expect(marker.classList.contains(`league-table__result--${marker.textContent?.toLowerCase()}`)).toBe(true);
+    });
+    expect(container.querySelector('.league-table__form')?.getAttribute('aria-label')).toMatch(/Gameweek \d+: [WDL]; \d+ bonus point/);
+    act(() => root.unmount());
+  });
+
   test('shows form dots for future fixtures but never points dots', async () => {
     const { container, root } = await renderPage();
 

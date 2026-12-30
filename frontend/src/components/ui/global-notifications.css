@@ -51,7 +51,6 @@
   background: var(--secondary);
   border-color: var(--border);
   color: var(--theme-primary-text, var(--primary));
-  outline: none;
 }
 
 .global-notifications__icon {

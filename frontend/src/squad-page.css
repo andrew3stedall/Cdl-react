@@ -2218,7 +2218,6 @@
 .squad-page__bench-slot-option[aria-pressed='true'] {
   border-color: var(--squad-border-strong);
   color: var(--squad-accent-text);
-  outline: 0;
 }
 
 .squad-page__bench-slot-option:disabled {
@@ -2859,3 +2858,53 @@
 .squad-page__loading-list-space span {
   height: 3.25rem;
 }
+
+.squad-page { align-content: start; }
+.squad-page__chips { align-items: stretch; }
+
+.squad-page__chip-toggle .chip-icon,
+.squad-page__chip-toggle .chip-icon--triple-captain,
+.squad-page__chip-toggle .chip-icon--dual-captain {
+  aspect-ratio: auto;
+  height: 1.8rem;
+  width: 1.8rem;
+}
+
+.squad-page__chip-label {
+  color: var(--squad-text);
+  font-size: 0.7rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.squad-page__status--error {
+  align-items: center;
+  background: color-mix(in srgb, var(--destructive) 10%, var(--card));
+  border: 1px solid var(--destructive);
+  border-radius: var(--radius);
+  color: var(--foreground);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.squad-page__status--error > svg { color: var(--destructive); flex: 0 0 auto; }
+.squad-page__status--error > .ui-button { margin-left: auto; }
+.squad-page__list-table th { font-size: 0.7rem; }
+.squad-page__list-table td { font-size: 0.8rem; }
+
+.squad-page__chip-toggle .squad-page__chip-used { bottom: auto; right: 0.25rem; top: 0.25rem; }
+.squad-page__list-table .squad-page__expected { font-size: 0.75rem; }
+
+.squad-page > [hidden] { display: none !important; }
+
+@media (max-width: 410px) {
+  .squad-page__pitch-shell .squad-page__pitch-player { --squad-pitch-token-size: calc((100vw - 4rem) / 5); }
+  .squad-page__pitch-shell .player-card__name { font-size: 0.72rem; left: -0.35rem; right: -0.35rem; }
+}
+
+.squad-page__search:focus-within,
+.squad-page__search-add:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.squad-page__formation { background: var(--card); border-radius: 0.3rem; left: 1.3rem; padding: 0.1rem 0.35rem; }

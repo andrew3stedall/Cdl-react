@@ -879,7 +879,7 @@ export function SquadPage({
       <section aria-label="Matchweek controls" className="squad-page__matchweek-controls">
         <div aria-label="Chip controls" className="squad-page__chips">
           {(teamSelection?.chips ?? REQUIRED_CHIPS).map((chip) => (
-            <ChipToggle chip={chip} disabled={lineupLocked} key={chip.id} onToggle={() => void toggleChip(chip)} />
+            <ChipToggle chip={chip} disabled={lineupLocked || !teamSelection} key={chip.id} onToggle={() => void toggleChip(chip)} />
           ))}
         </div>
         {lineupDirty ? (
@@ -895,7 +895,8 @@ export function SquadPage({
           </div>
         ) : null}
         {status || lineupLocked || loadFailed ? (
-          <p className="squad-page__status" role="status" aria-live="polite">
+          <p className={`squad-page__status${loadFailed ? ' squad-page__status--error' : ''}`} role={loadFailed ? 'alert' : 'status'}>
+            {loadFailed ? <CircleAlert aria-hidden="true" size={18} /> : null}
             {lineupLocked ? `Lineup locked. ${teamSelection?.fixtureLock.reason ?? 'The gameweek deadline has passed.'}` : <StatusMessage onNavigate={onNavigate} text={status} />}
             {loadFailed ? <Button disabled={loading} onClick={() => setReloadKey((key) => key + 1)} type="button" variant="secondary">Retry</Button> : null}
           </p>
@@ -905,7 +906,7 @@ export function SquadPage({
       {proposedTradeCount > 0 ? (
         <section aria-label="Squad attention" className="squad-page__attention">
           <CircleAlert aria-hidden="true" size={18} />
-          <div><strong>{proposedTradeCount} proposed {proposedTradeCount === 1 ? 'trade' : 'trades'} need review</strong></div>
+          <div><strong>{proposedTradeCount} proposed {proposedTradeCount === 1 ? 'trade needs' : 'trades need'} review</strong></div>
           <a href="/scouting/trades" onClick={(event) => navigateInternally(event, '/scouting/trades')}>Review</a>
         </section>
       ) : null}
@@ -924,7 +925,7 @@ export function SquadPage({
         </section>
       ) : null}
 
-      <section className="squad-page__roster-card">
+      <section className="squad-page__roster-card" hidden={loadFailed && squadPlayers.length === 0}>
         {loading ? (
           <SquadLoadingState view={squadView} />
         ) : squadView === 'pitch' && lineupAvailable ? (
@@ -952,7 +953,7 @@ export function SquadPage({
         )}
       </section>
 
-      <aside aria-label="Squad changes" className={`squad-page__changes-panel ${changesPanelOpen ? 'is-open' : ''}`}>
+      <aside aria-label="Squad changes" hidden={loadFailed && squadPlayers.length === 0} className={`squad-page__changes-panel ${changesPanelOpen ? 'is-open' : ''}`}>
         <button className="squad-page__changes-toggle" onClick={toggleChangesPanel} type="button">
           <span className="squad-page__changes-icon"><ArrowRightLeft size={19} /></span>
           <span><strong>Squad Changes</strong><small>{stagedChangeCount > 0 ? `${stagedChangeCount} pending changes` : 'No pending changes'}</small></span>
@@ -1331,11 +1332,16 @@ function ChipToggle({ chip, disabled, onToggle }: { chip: TeamSelectionChip; dis
     >
       <span className="squad-page__chip-content">
         <ChipGlyph chip={chip} />
+        <span aria-hidden="true" className="squad-page__chip-label">{chipLabel(chip.name)}</span>
       </span>
       {active ? <span aria-hidden="true" className="squad-page__chip-dot" /> : null}
       {used ? <CircleCheck aria-hidden="true" className="squad-page__chip-used" size={12} /> : null}
     </button>
   );
+}
+
+function chipLabel(name: string): string {
+  return name.replace(/\s+(captain|boost)$/i, '');
 }
 
 function ChipGlyph({ chip }: { chip: TeamSelectionChip }) {
@@ -1616,7 +1622,7 @@ function PlayerComparisonMetrics({ player }: { player: PlayerView }) {
 }
 
 function PlayerIdentity({ circle = false, large = false, player, showForm = false, showMeta = true }: { circle?: boolean; large?: boolean; player: PlayerView; showForm?: boolean; showMeta?: boolean }) {
-  return <PlayerCard className="squad-page__shared-player-card" formPosition={circle || showForm ? 'beside' : 'hidden'} layout="list" player={toPlayerCardPlayer(player)} showOpponent={showMeta} size={circle ? 'sm' : large ? 'md' : 'xs'} />;
+  return <PlayerCard className="squad-page__shared-player-card" formPosition={circle || showForm ? 'beside' : 'hidden'} layout="list" player={toPlayerCardPlayer(player)} row showOpponent={showMeta} size={circle ? 'sm' : large ? 'md' : 'xs'} />;
 }
 
 function toPlayerCardPlayer(player: PlayerView): PlayerCardPlayer {

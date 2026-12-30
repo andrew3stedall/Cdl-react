@@ -64,7 +64,7 @@ const metricColourScaleRows: readonly MetricColourScale[] = [
     label: 'Blue',
     description: 'Green through cyan and blue, then red and deep red.',
     light: standardMetricHeatmapPalette,
-    dark: standardMetricHeatmapPalette,
+    dark: ['#00FF00', '#00FFFF', '#4DA8FF', '#FF5A5A', '#D6336C'],
   },
   {
     name: 'Teal',

@@ -377,3 +377,5 @@
     font-size: 0.6rem;
   }
 }
+
+.manager-desk__fixture-manager-name { overflow-wrap: anywhere; text-wrap: balance; white-space: normal; }

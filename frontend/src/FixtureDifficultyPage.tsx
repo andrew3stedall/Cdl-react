@@ -146,7 +146,6 @@ function FdrTable({ title, response }: { title: string; response: FdrViewRespons
   return (
     <Card className="fdr-table-card">
       <header>
-        <p className="eyebrow">{response.view}</p>
         <h2>{title}</h2>
       </header>
       <div aria-label={`${title} table`} className="fdr-table-scroll" role="region" tabIndex={0}>

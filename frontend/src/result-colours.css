@@ -9,21 +9,21 @@
 .manager-desk__fixture-comparison .manager-desk__form-score--w > strong {
   background: color-mix(in srgb, var(--cdl-result-win) 11%, var(--surface));
   border-color: color-mix(in srgb, var(--cdl-result-win) 74%, var(--border));
-  color: color-mix(in srgb, var(--cdl-result-win) 78%, var(--foreground));
+  color: var(--cdl-result-win-text, var(--cdl-result-win));
 }
 
 .manager-desk__form-score--d > strong,
 .manager-desk__fixture-comparison .manager-desk__form-score--d > strong {
   background: color-mix(in srgb, var(--cdl-result-draw) 10%, var(--surface));
   border-color: color-mix(in srgb, var(--cdl-result-draw) 68%, var(--border));
-  color: color-mix(in srgb, var(--cdl-result-draw) 76%, var(--foreground));
+  color: var(--cdl-result-draw-text, var(--cdl-result-draw));
 }
 
 .manager-desk__form-score--l > strong,
 .manager-desk__fixture-comparison .manager-desk__form-score--l > strong {
   background: color-mix(in srgb, var(--cdl-result-loss) 10%, var(--surface));
   border-color: color-mix(in srgb, var(--cdl-result-loss) 70%, var(--border));
-  color: color-mix(in srgb, var(--cdl-result-loss) 78%, var(--foreground));
+  color: var(--cdl-result-loss-text, var(--cdl-result-loss));
 }
 
 .manager-desk__form-score--w .manager-desk__form-score-markers,
@@ -44,19 +44,19 @@
 .manager-desk__form-block--w {
   background: color-mix(in srgb, var(--cdl-result-win) 13%, transparent) !important;
   border-color: color-mix(in srgb, var(--cdl-result-win) 70%, var(--border)) !important;
-  color: color-mix(in srgb, var(--cdl-result-win) 78%, var(--foreground)) !important;
+  color: var(--cdl-result-win-text, var(--cdl-result-win)) !important;
 }
 
 .manager-desk__form-block--d {
   background: color-mix(in srgb, var(--cdl-result-draw) 12%, transparent) !important;
   border-color: color-mix(in srgb, var(--cdl-result-draw) 66%, var(--border)) !important;
-  color: color-mix(in srgb, var(--cdl-result-draw) 74%, var(--foreground)) !important;
+  color: var(--cdl-result-draw-text, var(--cdl-result-draw)) !important;
 }
 
 .manager-desk__form-block--l {
   background: color-mix(in srgb, var(--cdl-result-loss) 12%, transparent) !important;
   border-color: color-mix(in srgb, var(--cdl-result-loss) 68%, var(--border)) !important;
-  color: color-mix(in srgb, var(--cdl-result-loss) 78%, var(--foreground)) !important;
+  color: var(--cdl-result-loss-text, var(--cdl-result-loss)) !important;
 }
 
 .result-colour-settings {
@@ -87,7 +87,6 @@
 .result-colour-settings__preset:focus-visible,
 .result-colour-settings__preset.is-selected {
   border-color: var(--primary);
-  outline: none;
 }
 
 .result-colour-settings__preset-copy {

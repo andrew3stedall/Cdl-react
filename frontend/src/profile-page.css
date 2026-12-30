@@ -569,7 +569,6 @@
 .profile-position-colour-mode:focus-visible,
 .profile-position-colour-mode.is-selected {
   border-color: var(--primary);
-  outline: none;
 }
 
 .profile-position-colour-mode__icon {
@@ -658,7 +657,6 @@
 .profile-player-colour-option:focus-visible,
 .profile-player-colour-option.is-selected {
   border-color: var(--primary);
-  outline: none;
 }
 
 .profile-position-palette-bar,
@@ -1042,7 +1040,6 @@
 .profile-fdr-custom-editor__mode:focus-visible,
 .profile-fdr-custom-editor__mode.is-selected {
   border-color: var(--primary);
-  outline: none;
 }
 
 .profile-fdr-custom-editor__mode strong,
@@ -1277,7 +1274,6 @@
 .profile-fdr-scale-option:focus-visible,
 .profile-fdr-scale-option.is-selected {
   border-color: var(--primary);
-  outline: none;
 }
 
 .profile-fdr-scale-option__number {
@@ -1473,7 +1469,6 @@
 .profile-settings-row--button:hover,
 .profile-settings-row--button:focus-visible {
   background: color-mix(in srgb, var(--primary) 7%, var(--card));
-  outline: none;
 }
 
 .profile-settings-row--button:focus-visible {
@@ -2026,3 +2021,5 @@
     max-width: 13rem;
   }
 }
+
+.profile-fdr-search:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }

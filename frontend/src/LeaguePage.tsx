@@ -22,8 +22,6 @@ import { managerNicknameForTeam } from './manager-nicknames';
 import { invalidateData, subscribeDataFreshness } from './data-freshness';
 import { invalidateQueryCache } from './query-cache';
 import { PlayerChartDetailDialog } from './components/player/PlayerChartDetailDialog';
-import { PlayerFormDots, type PlayerCardFormGameweek } from './components/player/PlayerCard';
-import { playerFormColour } from './player-form-colours';
 import { TeamCrest } from './components/team/TeamCrest';
 import { LeagueTeamShowcase } from './components/team/LeagueTeamShowcase';
 import { PageHero, PageHeroControls, PageHeroViewToggle } from './components/ui/page-hero';
@@ -254,12 +252,12 @@ export function LeaguePage({ attackDirection = 'up', currentPath = window.locati
         titleId="league-title"
       />
 
-      {view === 'table' || view === 'teams' || view === 'knockout' || view === 'head-to-head' ? <nav aria-label="League competitions" className="league-competition-tabs">{([
+      {view === 'table' || view === 'teams' || view === 'knockout' || view === 'head-to-head' ? <nav aria-label="League competitions" className="league-competition-tabs cdl-tabs">{([
         ['table', 'Table'],
         ['teams', 'Teams'],
         ['knockout', 'Knockouts'],
         ['head-to-head', 'Head-to-head'],
-      ] as Array<[LeagueView, string]>).map(([destination, label]) => <Button aria-current={view === destination ? 'page' : undefined} key={destination} onClick={() => { setView(destination); onNavigate(destination === 'table' ? '/league/table' : `/league/${destination}`); }} type="button" variant={view === destination ? 'secondary' : 'ghost'}>{label}</Button>)}</nav> : null}
+      ] as Array<[LeagueView, string]>).map(([destination, label]) => <Button aria-current={view === destination ? 'page' : undefined} key={destination} onClick={() => { setView(destination); onNavigate(destination === 'table' ? '/league/table' : `/league/${destination}`); }} type="button" variant={view === destination ? 'secondary' : 'ghost'}>{label}</Button>)}<Button onClick={() => onNavigate('/league/draft')} type="button" variant="ghost">Draft</Button></nav> : null}
 
       {status === 'loading' ? <LeagueLoadingState /> : null}
       {status === 'error' ? (
@@ -456,7 +454,7 @@ function LeagueContent({
   snapshot: LeagueSnapshot;
   view: LeagueView;
 }) {
-  if (view === 'table') return <TableView onReload={onReload} snapshot={snapshot} />;
+  if (view === 'table') return <TableView managerTeamId={managerTeamId} onReload={onReload} snapshot={snapshot} />;
   if (view === 'teams') return <LeagueTeamShowcase rows={snapshot.table.rows} />;
   if (view === 'knockout') return snapshot.failedReads?.includes('knockout') ? <LeagueDataError label="Knockout fixtures" onReload={onReload} /> : <KnockoutView knockout={snapshot.knockout} onOpenFixture={onOpenFixture} />;
   if (view === 'head-to-head') return snapshot.failedReads?.includes('head-to-head') ? <LeagueDataError label="Head-to-head records" onReload={onReload} /> : <HeadToHeadView records={snapshot.headToHead.records} />;
@@ -625,7 +623,7 @@ function CommissionerManagementView({ leagueClient }: { leagueClient: LeagueClie
             </div>
           </div>
           <div aria-label="League teams" className="league-management-list league-management-list--teams">
-            {teams.map((team) => {
+            {[...openTeams, ...activeTeams].map((team) => {
               const teamInviteUrl = inviteUrls[team.teamId];
               const teamInviteStatus = inviteStatus[team.teamId] ?? 'idle';
               const teamCopyStatus = copyStatus[team.teamId] ?? 'idle';
@@ -676,6 +674,7 @@ function FixturesView({ leagueClient, managerTeamId, onOpenFixture, snapshot }: 
     });
     return [...teamById.values()];
   }, [allFixtures, snapshot.table.rows]);
+  if (rounds.length === 0 && snapshot.failedReads?.length) return null;
   if (rounds.length === 0) {
     return <section aria-label="League fixtures" className="league-gameweek-list"><EmptyState message="No league fixtures are available yet." /></section>;
   }
@@ -827,20 +826,6 @@ function RoundCarousel({ allFixtures, leagueClient, managerTeamId, onOpenFixture
     startIndex: initialRoundIndex,
   }), [initialRoundIndex]);
   const [roundViewportRef, roundApi] = useEmblaCarousel(roundOptions);
-  const [resultsViewportRef, resultsApi] = useEmblaCarousel(roundOptions);
-  const roundViewportElementRef = useRef<HTMLDivElement>(null);
-  const resultsViewportElementRef = useRef<HTMLDivElement>(null);
-  const roundTrackRef = useRef<HTMLDivElement>(null);
-  const resultsTrackRef = useRef<HTMLDivElement>(null);
-  const setRoundViewportRef = useCallback((node: HTMLDivElement | null): void => {
-    roundViewportRef(node);
-    roundViewportElementRef.current = node;
-  }, [roundViewportRef]);
-  const setResultsViewportRef = useCallback((node: HTMLDivElement | null): void => {
-    resultsViewportRef(node);
-    resultsViewportElementRef.current = node;
-  }, [resultsViewportRef]);
-
   const handleRoundSelect = useCallback((api: EmblaCarouselType) => {
     setSelectedRoundIndex(api.selectedScrollSnap());
   }, []);
@@ -851,47 +836,16 @@ function RoundCarousel({ allFixtures, leagueClient, managerTeamId, onOpenFixture
   }, [roundApi]);
 
   useScaleOpacityTween(roundApi, '.league-round-slide__content');
-  useScaleOpacityTween(resultsApi, '.league-round-results__content');
-  useCarouselTrackMirror(roundApi, resultsViewportElementRef, resultsTrackRef, '.league-round-results__content');
-  useCarouselTrackMirror(resultsApi, roundViewportElementRef, roundTrackRef, '.league-round-slide__content');
-
   useEffect(() => {
-    if (!roundApi && !resultsApi) return undefined;
-    const apis = [roundApi, resultsApi].filter((api): api is EmblaCarouselType => Boolean(api));
-    apis.forEach((api) => {
-      handleRoundSelect(api);
-      api.on('select', handleRoundSelect);
-      api.on('reInit', handleRoundSelect);
-    });
+    if (!roundApi) return undefined;
+    handleRoundSelect(roundApi);
+    roundApi.on('select', handleRoundSelect);
+    roundApi.on('reInit', handleRoundSelect);
     return () => {
-      apis.forEach((api) => {
-        api.off('select', handleRoundSelect);
-        api.off('reInit', handleRoundSelect);
-      });
+      roundApi.off('select', handleRoundSelect);
+      roundApi.off('reInit', handleRoundSelect);
     };
-  }, [handleRoundSelect, resultsApi, roundApi]);
-
-  useEffect(() => {
-    if (!roundApi || !resultsApi) return undefined;
-
-    const alignResultsToRound = (): void => {
-      const index = roundApi.selectedScrollSnap();
-      if (resultsApi.selectedScrollSnap() !== index) resultsApi.scrollTo(index, true);
-    };
-    const alignRoundsToResults = (): void => {
-      const index = resultsApi.selectedScrollSnap();
-      if (roundApi.selectedScrollSnap() !== index) roundApi.scrollTo(index, true);
-    };
-
-    alignResultsToRound();
-    alignRoundsToResults();
-    roundApi.on('settle', alignResultsToRound);
-    resultsApi.on('settle', alignRoundsToResults);
-    return () => {
-      roundApi.off('settle', alignResultsToRound);
-      resultsApi.off('settle', alignRoundsToResults);
-    };
-  }, [resultsApi, roundApi]);
+  }, [handleRoundSelect, roundApi]);
 
   useEffect(() => {
     if (!roundApi) return;
@@ -912,8 +866,8 @@ function RoundCarousel({ allFixtures, leagueClient, managerTeamId, onOpenFixture
 
   return (
     <section aria-label="Fixture rounds" aria-roledescription="carousel" className="league-round-carousel" role="region">
-      <div aria-label="Fixture round slides" className="league-round-carousel__viewport" ref={setRoundViewportRef}>
-        <div className="league-round-carousel__track" ref={roundTrackRef}>
+      <div aria-label="Fixture round slides" className="league-round-carousel__viewport" ref={roundViewportRef}>
+        <div className="league-round-carousel__track">
           {rounds.map((round, roundIndex) => {
             const isSelected = roundIndex === selectedRoundIndex;
             const gameweekIndex = gameweekIndexForRound(round, selectedGameweekIndex);
@@ -933,7 +887,7 @@ function RoundCarousel({ allFixtures, leagueClient, managerTeamId, onOpenFixture
                 }}
                 role="group"
               >
-                <div className="league-round-slide__content">
+                <div className="league-round-slide__content" inert={!isSelected}>
                   <div aria-label={`${round.label} fixtures`} className="league-fixture-round" id={`league-round-panel-${round.key}`}>
                     <header className="league-fixture-round__header">
                       <div className="league-fixture-round__title">
@@ -978,34 +932,8 @@ function RoundCarousel({ allFixtures, leagueClient, managerTeamId, onOpenFixture
           );
         })}
       </nav>
-      <div aria-label="Round result tables" className="league-round-results-carousel" role="region">
-        <div
-          aria-label="Round result table slides"
-          className="league-round-carousel__viewport league-round-results__viewport"
-          ref={setResultsViewportRef}
-        >
-          <div className="league-round-carousel__track league-round-results__track" ref={resultsTrackRef}>
-            {rounds.map((round, roundIndex) => {
-              const isSelected = roundIndex === selectedRoundIndex;
-              return (
-                <div
-                  aria-current={isSelected ? 'true' : undefined}
-                  aria-hidden={!isSelected}
-                  aria-label={`${round.label} results table`}
-                  aria-roledescription="slide"
-                  className={`league-round-carousel__slide league-round-results__slide${isSelected ? ' is-selected' : ''}`}
-                  data-round-index={roundIndex}
-                  key={round.key}
-                  role="group"
-                >
-                  <div className="league-round-results__content">
-                    <RoundResultsTable round={round} teams={teams} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+      <div className="league-round-results-panel">
+        <RoundResultsTable round={rounds[selectedRoundIndex]} teams={teams} />
       </div>
     </section>
   );
@@ -1228,57 +1156,6 @@ function numberWithinRange(number: number, min: number, max: number): number {
   return Math.min(Math.max(number, min), max);
 }
 
-function useCarouselTrackMirror(sourceApi: EmblaCarouselType | undefined, viewportRef: RefObject<HTMLDivElement | null>, trackRef: RefObject<HTMLDivElement | null>, contentSelector: string): void {
-  useEffect(() => {
-    if (!sourceApi) return undefined;
-
-    const syncTrack = (api: EmblaCarouselType): void => {
-      const viewport = viewportRef.current;
-      const track = trackRef.current;
-      if (!viewport || !track) return;
-
-      const snapList = api.scrollSnapList();
-      const slides = Array.from(track.children).filter((node): node is HTMLElement => node instanceof HTMLElement);
-      if (slides.length !== snapList.length || slides.length === 0) return;
-
-      const progress = numberWithinRange(api.scrollProgress(), snapList[0] ?? 0, snapList[snapList.length - 1] ?? 0);
-      let lowerIndex = 0;
-      while (lowerIndex < snapList.length - 1 && progress > (snapList[lowerIndex + 1] ?? 0)) lowerIndex += 1;
-      const upperIndex = Math.min(lowerIndex + 1, snapList.length - 1);
-      const lowerSnap = snapList[lowerIndex] ?? 0;
-      const upperSnap = snapList[upperIndex] ?? lowerSnap;
-      const fraction = upperSnap === lowerSnap ? 0 : (progress - lowerSnap) / (upperSnap - lowerSnap);
-      const lowerCenter = (slides[lowerIndex]?.offsetLeft ?? 0) + (slides[lowerIndex]?.offsetWidth ?? 0) / 2;
-      const upperCenter = (slides[upperIndex]?.offsetLeft ?? lowerCenter) + (slides[upperIndex]?.offsetWidth ?? 0) / 2;
-      const center = lowerCenter + (upperCenter - lowerCenter) * fraction;
-      track.style.transform = `translate3d(${viewport.clientWidth / 2 - center}px, 0, 0)`;
-
-      const scaleFactor = ROUND_TWEEN_FACTOR_BASE * snapList.length;
-      const opacityFactor = ROUND_OPACITY_TWEEN_FACTOR_BASE * snapList.length;
-      slides.forEach((slide, index) => {
-        const content = slide.querySelector<HTMLElement>(contentSelector);
-        const snap = snapList[index];
-        if (!content || snap === undefined) return;
-        const distanceFromFocus = Math.abs(snap - progress);
-        const scale = numberWithinRange(1 - distanceFromFocus * scaleFactor, ROUND_MIN_SCALE, 1);
-        const opacity = numberWithinRange(1 - distanceFromFocus * opacityFactor, ROUND_MIN_OPACITY, 1);
-        content.style.transform = `scale(${scale})`;
-        content.style.opacity = `${opacity}`;
-      });
-    };
-
-    const handleResize = (): void => syncTrack(sourceApi);
-    syncTrack(sourceApi);
-    sourceApi.on('scroll', syncTrack);
-    sourceApi.on('reInit', syncTrack);
-    window.addEventListener('resize', handleResize);
-    return () => {
-      sourceApi.off('scroll', syncTrack);
-      sourceApi.off('reInit', syncTrack);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [contentSelector, sourceApi, trackRef, viewportRef]);
-}
 
 function useScaleOpacityTween(emblaApi: EmblaCarouselType | undefined, contentSelector: string): void {
   const scaleFactor = useRef(0);
@@ -1540,11 +1417,15 @@ function standingsBeforeGameweek(fixtures: LeagueFixture[], gameweekNumber: numb
   return new Map(ordered.map((standing, index) => [standing.team.id, index + 1]));
 }
 
+function formatChipName(chip: string): string {
+  return chip.replace(/[-_]+/g, ' ').replace(/^\w/, (letter) => letter.toUpperCase());
+}
+
 function chipNamesForTeam(fixture: LeagueFixture, team: LeagueTeam, state: GameweekState): string[] {
   if (state === 'not-started') return [];
   const targetName = team.name.trim().toLocaleLowerCase();
   const entry = Object.entries(fixture.score.chipsPlayed).find(([key]) => key === team.id || key === team.name || key.trim().toLocaleLowerCase() === targetName);
-  return entry?.[1] ?? [];
+  return (entry?.[1] ?? []).map(formatChipName);
 }
 
 function activeProgressForFixture(fixture: LeagueFixture, squads: FixtureSquad[]): ActiveFixtureProgress {
@@ -1582,7 +1463,7 @@ function fixtureActionLabel(fixture: LeagueFixture): string {
   return fixture.status === 'pending' ? 'Open preview' : fixture.status === 'started' ? 'Open live fixture' : 'Open finished fixture';
 }
 
-function TableView({ onReload, snapshot }: { onReload: () => void; snapshot: LeagueSnapshot }) {
+function TableView({ managerTeamId, onReload, snapshot }: { managerTeamId: string | null; onReload: () => void; snapshot: LeagueSnapshot }) {
   const orderedRows = [...snapshot.table.rows].sort((left, right) => left.position - right.position);
   const regularSeasonFixtures = completedRegularSeasonFixtures(snapshot.allFixtures.fixtures);
   const recentGameweeks = standingsFormGameweeks(regularSeasonFixtures);
@@ -1595,15 +1476,15 @@ function TableView({ onReload, snapshot }: { onReload: () => void; snapshot: Lea
       <Card className="league-panel">
         <div className="league-panel__header">
           <SectionHeading eyebrow="Current standings" id="league-table-title" title="League table" />
-          <div className="league-panel__actions"><span className="league-source-badge"><Table2 aria-hidden="true" size={14} /> {tableSourceLabel(snapshot.table.source)}</span><Button onClick={onReload} type="button" variant="secondary"><RefreshCw aria-hidden="true" size={15} /> Refresh</Button></div>
+          <div className="league-panel__actions"><Button onClick={onReload} type="button" variant="secondary"><RefreshCw aria-hidden="true" size={15} /> Refresh</Button></div>
         </div>
         <div aria-label="League standings table" className="league-table-scroll" role="region" tabIndex={0}>
           <Table className="league-table league-table--standings">
             <TableHeader>
-              <UiTableRow><TableHead>Team</TableHead><TableHead>Form</TableHead><TableHead>W-D-L</TableHead><TableHead>For–Aga</TableHead><TableHead>Pts</TableHead><TableHead>DP</TableHead></UiTableRow>
+              <UiTableRow><TableHead aria-label="Position">#</TableHead><TableHead>Team</TableHead><TableHead>Form</TableHead><TableHead>W-D-L</TableHead><TableHead>For–Aga</TableHead><TableHead>Pts</TableHead><TableHead>DP</TableHead></UiTableRow>
             </TableHeader>
             <TableBody>
-              {orderedRows.map((row) => <TableRow key={row.team.id} row={row} fixtures={regularSeasonFixtures} gameweeks={recentGameweeks} />)}
+              {orderedRows.map((row) => <TableRow isOwn={row.team.id === managerTeamId} key={row.team.id} row={row} fixtures={regularSeasonFixtures} gameweeks={recentGameweeks} />)}
             </TableBody>
           </Table>
         </div>
@@ -1674,7 +1555,7 @@ function RoundResultsTable({ round, teams }: { round?: FixtureRoundGroup; teams:
       <div aria-label={`${round.label} league standings`} className="league-table-scroll" role="region" tabIndex={0}>
         <Table className="league-table league-table--standings">
           <TableHeader>
-            <UiTableRow><TableHead>Team</TableHead><TableHead>Form</TableHead><TableHead>W-D-L</TableHead><TableHead>For–Aga</TableHead><TableHead>Pts</TableHead><TableHead>DP</TableHead></UiTableRow>
+            <UiTableRow><TableHead aria-label="Position">#</TableHead><TableHead>Team</TableHead><TableHead>Form</TableHead><TableHead>W-D-L</TableHead><TableHead>For–Aga</TableHead><TableHead>Pts</TableHead><TableHead>DP</TableHead></UiTableRow>
           </TableHeader>
           <TableBody>
             {orderedRows.map((row) => <TableRow key={row.team.id} row={row} fixtures={fixtures} gameweeks={gameweeks} />)}
@@ -1686,11 +1567,12 @@ function RoundResultsTable({ round, teams }: { round?: FixtureRoundGroup; teams:
   );
 }
 
-function TableRow({ row, fixtures, gameweeks }: { row: LeagueTableRow; fixtures: LeagueFixture[]; gameweeks: number[] }) {
+function TableRow({ isOwn = false, row, fixtures, gameweeks }: { isOwn?: boolean; row: LeagueTableRow; fixtures: LeagueFixture[]; gameweeks: number[] }) {
   const bonusPoints = fixtures.reduce((total, fixture) => total + bonusPointsForTeam(fixture, row.team), 0);
-  return <UiTableRow className={row.position === 5 ? 'league-table__break-before' : undefined}>
+  return <UiTableRow aria-current={isOwn ? 'true' : undefined} className={[row.position === 5 ? 'league-table__break-before' : '', isOwn ? 'league-table__own' : ''].filter(Boolean).join(' ') || undefined}>
+    <TableCell className="league-table__numeric league-table__rank">{row.position}</TableCell>
     <TableHead scope="row" className="league-table__team"><span className="league-table__team-identity"><TeamCrest className="league-table__team-crest" team={row.team} /><strong>{managerNicknameForTeam(row.team)}</strong></span></TableHead>
-    <TableCell><PlayerFormDots className="league-table__form" history={leagueFormHistory(row.team.id, fixtures, gameweeks)} /></TableCell>
+    <TableCell><LeagueForm fixtures={fixtures} gameweeks={gameweeks} teamId={row.team.id} /></TableCell>
     <TableCell className="league-table__numeric">{row.wins}-{row.draws}-{row.losses}</TableCell>
     <TableCell className="league-table__numeric league-table__for-against">{row.pointsFor}–{row.pointsAgainst}</TableCell>
     <TableCell className="league-table__numeric league-table__points"><strong>{row.leaguePoints}</strong></TableCell>
@@ -1713,25 +1595,17 @@ function standingsFormGameweeks(fixtures: LeagueFixture[]): number[] {
     .slice(-5);
 }
 
-function leagueFormHistory(teamId: string, fixtures: LeagueFixture[], gameweeks: number[]): PlayerCardFormGameweek[] {
-  return gameweeks.map((gameweek) => ({
-    gameweek,
-    fixtures: fixtures
-      .filter((fixture) => fixture.gameweek.number === gameweek && (fixture.homeTeam.id === teamId || fixture.awayTeam.id === teamId))
-      .map((fixture) => {
-        const result = resultForFixture(fixture, teamId);
-        const bonusPoints = bonusPointsForTeam(fixture, fixture.homeTeam.id === teamId ? fixture.homeTeam : fixture.awayTeam);
-        const formScore = result === 'L' ? 0 : result === 'D' ? 2 + Math.min(2, bonusPoints) : 5 + Math.min(2, bonusPoints);
-        const formColour = playerFormColour(formScore, 1);
-        return {
-          fixtureId: fixture.id,
-          points: null,
-          minutes: null,
-          formColour,
-          accessibleLabel: `${result}; ${bonusPoints} bonus point${bonusPoints === 1 ? '' : 's'}`,
-        };
-      }),
-  }));
+function LeagueForm({ fixtures, gameweeks, teamId }: { fixtures: LeagueFixture[]; gameweeks: number[]; teamId: string }) {
+  const results = gameweeks.flatMap((gameweek) => fixtures
+    .filter((fixture) => fixture.gameweek.number === gameweek && (fixture.homeTeam.id === teamId || fixture.awayTeam.id === teamId))
+    .map((fixture) => {
+      const bonusPoints = bonusPointsForTeam(fixture, fixture.homeTeam.id === teamId ? fixture.homeTeam : fixture.awayTeam);
+      return { id: fixture.id, gameweek, result: resultForFixture(fixture, teamId), bonusPoints };
+    }));
+  const label = results.map(({ gameweek, result, bonusPoints }) => `Gameweek ${gameweek}: ${result}; ${bonusPoints} bonus point${bonusPoints === 1 ? '' : 's'}`).join(', ');
+  return <span aria-label={label || 'No completed results'} className="league-table__form" role="img">
+    {results.map(({ id, result }) => <span aria-hidden="true" className={`league-table__result league-table__result--${result.toLowerCase()}`} key={id}>{result}</span>)}
+  </span>;
 }
 
 function bonusPointsForTeam(fixture: LeagueFixture, team: LeagueTeam): number {
@@ -1930,9 +1804,6 @@ function sortFixtures(fixtures: LeagueFixture[]): LeagueFixture[] {
   return [...fixtures].sort((left, right) => left.id.localeCompare(right.id));
 }
 
-function tableSourceLabel(source: string): string {
-  return source === 'service-calculated' ? 'Calculated snapshot' : 'Persisted snapshot';
-}
 
 function fixtureParticipantName(team: LeagueFixture['homeTeam']): string {
   return managerNicknameForTeam(team);

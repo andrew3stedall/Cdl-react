@@ -44,3 +44,5 @@
   font-size: 0.58rem;
   font-weight: 700;
 }
+
+.colour-palette-selector__option:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

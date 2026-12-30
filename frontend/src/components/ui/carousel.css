@@ -34,18 +34,17 @@
   color: var(--theme-primary-text, var(--primary));
   cursor: pointer;
   display: inline-flex;
-  height: 1.85rem;
+  height: 2.5rem;
   justify-content: center;
   padding: 0;
   position: absolute;
-  width: 1.85rem;
+  width: 2.5rem;
   z-index: 1;
 }
 
 .ui-carousel__button:hover:not(:disabled),
 .ui-carousel__button:focus-visible {
   border-color: var(--primary);
-  outline: none;
 }
 
 .ui-carousel__button:disabled {

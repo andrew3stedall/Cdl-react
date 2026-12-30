@@ -7,3 +7,9 @@
 .rules-page__section { scroll-margin-top: 2rem; }
 .rules-page__section h2 { font-size: 1.25rem; margin: .25rem 0 .75rem; }
 .rules-page__section p { line-height: 1.5; }
+
+.rules-page__contents { gap: .5rem; }
+.rules-page__contents a { align-items: center; background: var(--secondary); border: 1px solid var(--border); border-radius: 999px; color: var(--foreground); display: inline-flex; font-size: .8rem; min-height: 2.25rem; padding: .3rem .8rem; text-decoration: none; }
+.rules-page__contents a:hover { border-color: var(--primary); }
+
+.rules-page__category { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }

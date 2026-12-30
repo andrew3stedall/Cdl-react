@@ -84,22 +84,26 @@
   }
 
   .cdl-page-hero__brand-lockup {
-    flex: 0 1 50%;
-    max-width: 50%;
+    flex: 0 0 auto;
     min-width: 0;
   }
 
   .cdl-page-hero__actions {
-    flex: 0 1 46%;
+    flex: 0 1 auto;
     justify-content: flex-end;
     margin: 0;
-    max-width: 46%;
+    max-width: none;
     min-width: 0;
   }
 
   .shell-main .cdl-page-hero h1 {
-    font-size: 1.35rem;
+    font-size: 1.5rem;
     line-height: 1;
+  }
+
+  .cdl-page-hero__brand-mark,
+  .cdl-page-hero__brand-name {
+    display: none;
   }
 
   .cdl-page-hero__brand-name,
@@ -131,13 +135,17 @@
   }
 
   .cdl-page-hero__view-toggle button {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
-    padding: 0;
-    width: 100%;
+    padding: 0 0.32rem;
   }
 
   .shell-main .cdl-page-hero__context {
     display: none;
   }
+}
+
+@media (max-width: 520px) {
+  .cdl-page-hero__view-toggle button { font-size: 0.62rem; letter-spacing: -0.01em; }
+  .cdl-page-hero__view-toggle:has(button:nth-child(5)) button { padding-inline: 0.16rem; }
 }

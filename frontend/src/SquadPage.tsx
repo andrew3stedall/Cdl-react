@@ -866,7 +866,10 @@ export function SquadPage({
         titleId="squad-title"
       />
 
-      <section aria-label="Next gameweek deadline" className="squad-page__deadline-section">
+      {loadFailed ? <StatusCard onRetry={() => setReloadKey((key) => key + 1)} retrying={loading} title={status || 'Unable to load your squad.'} /> : null}
+
+      <div className="squad-page__matchweek">
+      <section aria-label="Next gameweek deadline" className="squad-page__deadline-section" hidden={loadFailed && !deadlineAt}>
         <div className="squad-page__deadline">
           <span className="squad-page__deadline-icon"><CalendarClock aria-hidden="true" size={19} /></span>
           <div>
@@ -876,8 +879,6 @@ export function SquadPage({
           </div>
         </div>
       </section>
-
-      {loadFailed ? <StatusCard onRetry={() => setReloadKey((key) => key + 1)} retrying={loading} title={status || 'Unable to load your squad.'} /> : null}
 
       <section aria-label="Matchweek controls" className="squad-page__matchweek-controls" hidden={loadFailed && squadPlayers.length === 0}>
         <div aria-label="Chip controls" className="squad-page__chips">
@@ -903,6 +904,7 @@ export function SquadPage({
           </p>
         ) : null}
       </section>
+      </div>
 
       {proposedTradeCount > 0 ? (
         <section aria-label="Squad attention" className="squad-page__attention">
@@ -1304,6 +1306,7 @@ function PitchCard({
     : `View ${player.displayName} details`;
   return (
     <button
+      aria-description={playerStatusDescription(player)}
       aria-label={label}
       aria-pressed={substitutionMode && isCandidate ? isTarget : undefined}
       className={`squad-page__pitch-player position-${player.position.toLowerCase()} form-band-${formBand(player.form)} ${compact ? 'compact' : ''} ${substitutionMode ? 'is-substitution-mode' : ''} ${isSource ? 'is-substitution-source' : ''} ${isCandidate ? 'is-substitution-candidate' : ''} ${isTarget ? 'is-substitution-target' : ''} ${substitutionMode && !isCandidate ? 'is-substitution-unavailable' : ''}`}
@@ -1315,6 +1318,12 @@ function PitchCard({
       {compact && benchOrder !== undefined ? <span className="squad-page__bench-order">{benchOrder === 0 ? 'GK' : benchOrder}</span> : null}
     </button>
   );
+}
+
+/** Captaincy and availability, which the button's label would otherwise hide from screen readers. */
+function playerStatusDescription(player: PlayerView): string | undefined {
+  const issue = getAvailabilityIssue({ availability: player.availability, chance_of_playing_next_round: player.chanceOfPlaying });
+  return [player.captain ? 'Captain' : player.viceCaptain ? 'Vice-captain' : null, issue ? `Availability: ${issue.label}` : null].filter(Boolean).join('. ') || undefined;
 }
 
 function ChipToggle({ chip, disabled, onToggle }: { chip: TeamSelectionChip; disabled: boolean; onToggle: () => void }) {
@@ -1413,7 +1422,7 @@ function SquadList({
                   <TableHead>Player</TableHead>
                   <TableHead>Pts</TableHead>
                   <TableHead>xG / xA</TableHead>
-                  <TableHead><span className="sr-only">Availability</span><CircleCheck aria-hidden="true" size={13} /></TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
                   {group.players.map((player, index, sortedPlayers) => {
@@ -1435,6 +1444,7 @@ function SquadList({
                       <TableCell>
                         {/* The row owns the click, so the button only adds keyboard and screen reader access. */}
                         <button
+                          aria-description={playerStatusDescription(player)}
                           aria-label={rowLabel}
                           aria-pressed={substitutionMode && rowIsInteractive ? substitutionTargetId === player.id : undefined}
                           className="squad-page__player-row-identity"

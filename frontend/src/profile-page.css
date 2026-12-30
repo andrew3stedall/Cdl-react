@@ -2026,3 +2026,7 @@
 
 .profile-preset-preview[data-preset='adaptive'] { background: linear-gradient(115deg, var(--preview-background) 50%, #0b1111 50%); }
 .profile-preset-preview[data-preset='adaptive'] span:not(:first-child) { background: linear-gradient(115deg, var(--preview-card) 50%, #1c2827 50%); }
+
+@media (min-width: 1100px) {
+  .profile-preset-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

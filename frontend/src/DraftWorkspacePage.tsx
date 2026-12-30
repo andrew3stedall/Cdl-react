@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Clock3, RotateCw, ShieldCheck, Users } from 'lucide
 
 import { Button } from './components/ui/button';
 import { PageHero } from './components/ui/page-hero';
+import { StatusCard } from './components/ui/status-card';
 import type { ThemePreset } from './contracts';
 import { invalidateData } from './data-freshness';
 import './draft-workspace-page.css';
@@ -73,6 +74,10 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
   const [positionFilter, setPositionFilter] = useState('All');
   const [mobilePanel, setMobilePanel] = useState<'players' | 'board'>('players');
   const [error, setError] = useState<string | null>(null);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [loadKey, setLoadKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [confirmingAutoPick, setConfirmingAutoPick] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [correctionPick, setCorrectionPick] = useState<number | null>(null);
   const [correctionPlayer, setCorrectionPlayer] = useState('');
@@ -107,6 +112,7 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
 
   useEffect(() => {
     let alive = true;
+    let loaded = false;
     const load = async () => {
       try {
         const [state, teamRows, availability] = await Promise.all([
@@ -120,16 +126,20 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
         setDraftAvailability(availability);
         setManualOrder(teamRows.map((team) => team.id));
         syncQueue(state);
+        loaded = true;
+        setLoadState('ready');
         setError(null);
       } catch (cause) {
-        if (alive) setError(cause instanceof Error ? cause.message : 'Draft room could not be loaded.');
+        if (!alive) return;
+        setLoadState('error');
+        setError(cause instanceof Error ? cause.message : 'Try again shortly.');
       }
     };
     void load();
-    const timer = window.setInterval(() => { void refresh().catch(() => undefined); }, 5000);
+    const timer = window.setInterval(() => { void (loaded ? refresh().catch(() => undefined) : load()); }, 5000);
     const clockTimer = window.setInterval(() => setClockTick((tick) => tick + 1), 1000);
     return () => { alive = false; window.clearInterval(timer); window.clearInterval(clockTimer); };
-  }, [apiBase, refresh, syncQueue]);
+  }, [apiBase, loadKey, refresh, syncQueue]);
 
   const run = async (path: string, body?: unknown, method = 'POST', onSaved?: () => void) => {
     setBusy(true);
@@ -145,6 +155,23 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
     }
   };
 
+  const refreshNow = async () => {
+    if (loadState !== 'ready') {
+      setLoadState('loading');
+      setLoadKey((key) => key + 1);
+      return;
+    }
+    setRefreshing(true);
+    setError(null);
+    try {
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Draft room could not be refreshed.');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const toggleQueued = (playerId: string) => {
     setQueue((current) => current.includes(playerId) ? current.filter((id) => id !== playerId) : [...current, playerId]);
     markQueueDirty(true);
@@ -152,12 +179,11 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
 
   const pick = (playerId: string) => {
     if (!room?.current_team_id) return;
-    setConfirmingPlayerId(null);
     const payload = { player_id: playerId, idempotency_key: crypto.randomUUID() };
     const path = commissionerAllowed && room.current_team_id !== activeTeamId
       ? `/commissioner-pick/${encodeURIComponent(room.current_team_id)}`
       : '/pick';
-    void run(path, payload);
+    void run(path, payload, 'POST', () => setConfirmingPlayerId(null));
   };
 
   const filteredPlayers = useMemo(() => {
@@ -185,6 +211,10 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
   const isMyTurn = Boolean(room?.status === 'active' && activeTeamId && room.current_team_id === activeTeamId);
   const canCompleteDraft = Boolean(room && teams.length > 0 && room.picks.length === room.rounds * teams.length);
   const canCorrectPicks = room?.status === 'active' || room?.status === 'paused';
+  const isOnClock = Boolean(room?.status === 'active' && (room.current_team_id === activeTeamId || commissionerAllowed));
+  const pickErrorInline = isOnClock && filteredPlayers.slice(0, 300).some((player) => player.id === confirmingPlayerId);
+  /* Tied to the pick it was opened for, so it cannot carry over to a later turn. */
+  const autoPickArmed = confirmingAutoPick !== null && confirmingAutoPick === room?.pick_number;
 
   return (
     <main className="feature-screen draft-workspace" data-theme-preset={preset.name}>
@@ -193,23 +223,25 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
         titleId="live-draft-title"
         actionsLabel="Draft actions"
         onNavigate={onNavigate}
-        actions={<Button variant="secondary" onClick={() => void refresh()} aria-label="Refresh draft room">
+        actions={<Button variant="secondary" disabled={refreshing} onClick={() => void refreshNow()} aria-label="Refresh draft room">
           <RotateCw size={16} /> Refresh
         </Button>}
       />
 
-      {error && <p className="draft-workspace__error" role="alert">{error}</p>}
-      {!room && commissionerAllowed && draftAvailability?.blocked_by_active_ownerships === true && (
+      {loadState === 'error' && <StatusCard detail={error ?? undefined} onRetry={() => void refreshNow()} title="Draft room could not be loaded." />}
+      {loadState === 'loading' && <div aria-label="Loading draft room" className="draft-workspace__loading" role="status"><span /><span /><span /></div>}
+      {loadState === 'ready' && error && !pickErrorInline && <p className="draft-workspace__error" role="alert">{error}</p>}
+      {loadState === 'ready' && !room && commissionerAllowed && draftAvailability?.blocked_by_active_ownerships === true && (
         <p className="draft-workspace__availability" role="status">
           {draftAvailability.blocked_by_active_ownerships
             ? 'This season already has active squad ownerships. Starting another draft is disabled to protect them. A new draft can start after a different league season is set up.'
             : 'A new draft cannot be started for this season.'}
         </p>
       )}
-      {!room && commissionerAllowed && draftAvailability === null && (
+      {loadState === 'ready' && !room && commissionerAllowed && draftAvailability === null && (
         <p className="draft-workspace__availability" role="status">Draft availability is being checked. Use Refresh to check again if this message remains.</p>
       )}
-      {!room && commissionerAllowed && draftAvailability?.blocked_by_active_ownerships === false && (
+      {loadState === 'ready' && !room && commissionerAllowed && draftAvailability?.blocked_by_active_ownerships === false && (
         <section className="draft-workspace__setup" aria-labelledby="draft-setup-title">
           <h2 id="draft-setup-title">Set up the draft</h2>
           <div className="draft-workspace__controls">
@@ -244,7 +276,7 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
           })}>Create draft room</Button>
         </section>
       )}
-      {!room && !commissionerAllowed && <p className="draft-workspace__empty">The commissioner has not created a draft room.</p>}
+      {loadState === 'ready' && !room && !commissionerAllowed && <p className="draft-workspace__empty">The commissioner has not created a draft room.</p>}
 
       {room && <>
         <section className={`draft-workspace__turn${isMyTurn ? ' draft-workspace__turn--mine' : ''}`} aria-label="Current pick">
@@ -279,24 +311,27 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
             {activeTeamId && <div className="draft-workspace__queue">
               <span role="status">{queueDirty ? 'Unsaved queue' : 'Queue saved'} · {queue.length}</span>
               {queueDirty && <Button disabled={busy} onClick={() => void run('/queue', { player_ids: queue }, 'PUT', () => markQueueDirty(false))}>Save queue</Button>}
-              {isMyTurn && <Button variant="secondary" disabled={busy || queueDirty || queue.length === 0} onClick={() => void run('/auto-pick', { idempotency_key: crypto.randomUUID() })}>Auto-pick</Button>}
+              {isMyTurn && (autoPickArmed ? <>
+                <Button autoFocus disabled={busy || queueDirty || queue.length === 0} onClick={() => void run('/auto-pick', { idempotency_key: crypto.randomUUID() }, 'POST', () => setConfirmingAutoPick(null))}>{busy ? 'Picking…' : 'Confirm auto-pick'}</Button>
+                <Button disabled={busy} variant="ghost" onClick={() => setConfirmingAutoPick(null)}>Cancel</Button>
+              </> : <Button variant="secondary" disabled={busy || queueDirty || queue.length === 0} onClick={() => setConfirmingAutoPick(room.pick_number)}>Auto-pick</Button>)}
             </div>}
             <div className="draft-workspace__player-list">
               {filteredPlayers.slice(0, 300).map((player) => {
-                const isOnClock = room.status === 'active' && (room.current_team_id === activeTeamId || commissionerAllowed);
                 return <article key={player.id} className="draft-workspace__player">
                   <div><strong>{player.name}</strong><span><b className={`draft-workspace__position draft-workspace__position--${normalisePosition(player.position).toLowerCase()}`}>{player.position}</b> · {player.cost == null ? 'Cost unavailable' : `£${(player.cost / 10).toFixed(1)}m`}</span></div>
                   <div className="draft-workspace__player-actions">
-                    <Button variant="secondary" aria-pressed={queue.includes(player.id)} onClick={() => toggleQueued(player.id)}>
+                    <Button variant="secondary" aria-label={queue.includes(player.id) ? `Queued ${queue.indexOf(player.id) + 1}: ${player.name}` : `Queue ${player.name}`} aria-pressed={queue.includes(player.id)} onClick={() => toggleQueued(player.id)}>
                       {queue.includes(player.id) ? `Queued ${queue.indexOf(player.id) + 1}` : 'Queue'}
                     </Button>
                     {isOnClock && confirmingPlayerId === player.id ? <>
-                      <Button autoFocus disabled={busy} onClick={() => pick(player.id)}>Confirm pick</Button>
-                      <Button variant="ghost" onClick={() => setConfirmingPlayerId(null)}>Cancel</Button>
-                    </> : <Button variant="secondary" className={isOnClock ? 'draft-workspace__pick' : ''} disabled={busy || !isOnClock || room.current_team_id == null} onClick={() => setConfirmingPlayerId(player.id)}>
+                      <Button aria-label={busy ? undefined : `Confirm pick: ${player.name}`} autoFocus disabled={busy} onClick={() => pick(player.id)}>{busy ? 'Picking…' : 'Confirm pick'}</Button>
+                      <Button disabled={busy} variant="ghost" onClick={() => setConfirmingPlayerId(null)}>Cancel</Button>
+                    </> : <Button variant={isOnClock ? 'primary' : 'secondary'} aria-label={commissionerAllowed && room.current_team_id !== activeTeamId ? `Pick ${player.name} for team` : `Pick ${player.name}`} disabled={busy || !isOnClock || room.current_team_id == null} onClick={() => { setError(null); setConfirmingPlayerId(player.id); }}>
                       {commissionerAllowed && room.current_team_id !== activeTeamId ? 'Pick for team' : 'Pick'}
                     </Button>}
                   </div>
+                  {error && isOnClock && confirmingPlayerId === player.id && <p className="draft-workspace__error draft-workspace__pick-error" role="alert">{error}</p>}
                 </article>;
               })}
               {filteredPlayers.length === 0 && <p className="draft-workspace__empty">No available players match.</p>}

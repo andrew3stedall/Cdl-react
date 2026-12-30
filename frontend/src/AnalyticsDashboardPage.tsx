@@ -3,6 +3,7 @@ import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useStat
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { PageHero } from './components/ui/page-hero';
+import { StatusCard } from './components/ui/status-card';
 import { useModalLifecycle } from './components/ui/sheet';
 import { Select } from './components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './components/ui/table';
@@ -123,12 +124,7 @@ export function AnalyticsDashboardPage({
 
       {status === 'loading' ? <p role="status">Loading dashboard data</p> : null}
       {status === 'error' ? (
-        <div role="alert">
-          <p>Unable to load analytics dashboard data from the API.</p>
-          <Button onClick={() => setReloadRequest((request) => request + 1)} type="button">
-            Retry dashboard
-          </Button>
-        </div>
+        <StatusCard onRetry={() => setReloadRequest((request) => request + 1)} title="Analytics could not be loaded." />
       ) : null}
 
       {config ? (

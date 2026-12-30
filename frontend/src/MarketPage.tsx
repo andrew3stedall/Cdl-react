@@ -859,6 +859,7 @@ function ScoutingPanel({ failed, loading, managerTeam, onOpenPlayer, onRetry, pl
         teamsLabel="Premier League teams"
       />
       <ScoutingCarousel
+        cardDetail="fixture"
         failed={failed}
         groups={cdlTeams}
         loading={loading}
@@ -878,7 +879,8 @@ interface ScoutingGroup {
   players: MarketPlayer[];
 }
 
-function ScoutingCarousel({ failed, groups, loading, managerTeam, onOpenPlayer, playerPoolLabel, sectionLabel, teamsLabel }: {
+function ScoutingCarousel({ cardDetail = 'owner', failed, groups, loading, managerTeam, onOpenPlayer, playerPoolLabel, sectionLabel, teamsLabel }: {
+  cardDetail?: 'owner' | 'fixture';
   failed: boolean;
   groups: ScoutingGroup[];
   loading: boolean;
@@ -956,6 +958,7 @@ function ScoutingCarousel({ failed, groups, loading, managerTeam, onOpenPlayer, 
         <CarouselContent className="market-page__scouting-track">
           {groups.map((team) => (
             <ScoutingTeamCard
+              cardDetail={cardDetail}
               isActive={team.id === activeTeam.id}
               key={team.id}
               managerTeam={managerTeam}
@@ -973,7 +976,7 @@ function ScoutingCarousel({ failed, groups, loading, managerTeam, onOpenPlayer, 
 }
 
 
-function ScoutingTeamCard({ isActive, managerTeam, onOpenPlayer, players, teamName }: { isActive: boolean; managerTeam: SquadApiTeam; onOpenPlayer: (player: MarketPlayer) => void; players: MarketPlayer[]; teamName: string }) {
+function ScoutingTeamCard({ cardDetail, isActive, managerTeam, onOpenPlayer, players, teamName }: { cardDetail: 'owner' | 'fixture'; isActive: boolean; managerTeam: SquadApiTeam; onOpenPlayer: (player: MarketPlayer) => void; players: MarketPlayer[]; teamName: string }) {
   return (
     <CarouselItem aria-label={teamName} className="market-page__scouting-slide">
       <div className="market-page__scouting-team" inert={!isActive}>
@@ -1007,7 +1010,7 @@ function ScoutingTeamCard({ isActive, managerTeam, onOpenPlayer, players, teamNa
                           onClick={() => onOpenPlayer(player)}
                           type="button"
                         >
-                          <PlayerCard formPosition="below" layout="pitch" player={toPlayerCardPlayer(player, ownershipToneFor(player, managerTeam))} points={player.points ?? 0} showPositionMarker={false} size="sm" />
+                          <PlayerCard formPosition="below" layout="pitch" player={cardDetail === 'fixture' ? toTradeRosterPlayer(player) : toPlayerCardPlayer(player, ownershipToneFor(player, managerTeam))} points={player.points ?? 0} showPositionMarker={false} size="sm" />
                           <ScoutingAvailabilityFlag player={player} />
                         </button>
                       ))}
@@ -1214,10 +1217,9 @@ function FreeAgencyDrawPanel({ availablePlayers, canManageDraws, draw, drawActio
           <ol aria-label="Ranked draw preferences" className="market-page__draw-preferences">
             {preferences.map((playerId, index) => <li key={playerId}><span className="market-page__draw-rank">{index + 1}</span><strong>{preferenceNames[index]}</strong><div className="market-page__draw-row-actions"><Button aria-label={`Move ${preferenceNames[index]} up`} disabled={index === 0 || saving} onClick={() => onMovePreference(index, -1)} type="button" variant="ghost"><MoveUp aria-hidden="true" size={16} /></Button><Button aria-label={`Move ${preferenceNames[index]} down`} disabled={index === preferences.length - 1 || saving} onClick={() => onMovePreference(index, 1)} type="button" variant="ghost"><MoveDown aria-hidden="true" size={16} /></Button><Button aria-label={`Remove ${preferenceNames[index]}`} disabled={saving} onClick={() => onRemovePlayer(playerId)} type="button" variant="ghost">Remove</Button></div></li>)}
           </ol>
-          <Button className="market-page__draw-save" disabled={drawActionPending || drawDetailsLoading || !preferencesDirty} onClick={onSave} type="button">{drawActionPending ? 'Saving…' : 'Save preferences'}</Button>
-          {drawNotice ? <p role="status">{drawNotice}</p> : null}
           <label className="market-page__draw-search"><span>Add an available player</span><input onChange={(event) => setPlayerQuery(event.target.value)} placeholder="Search players" value={playerQuery} /></label>
           {loadingPlayers ? <p role="status">Loading available players…</p> : availablePlayers.length === 0 ? <p>No unowned players are available in the current player pool.</p> : availableMatches.length === 0 ? <p>No matching available players.</p> : <ul className="market-page__draw-candidates">{availableMatches.map((player) => <li key={player.id}><span>{player.displayName} <small>{normalizePosition(player.position)} · {player.club}</small></span><Button disabled={drawActionPending} onClick={() => onAddPlayer(player.id)} type="button" variant="secondary">Add</Button></li>)}</ul>}
+          <div className="market-page__draw-savebar"><span role="status">{drawNotice && !(preferencesDirty && drawNotice.startsWith('Preferences saved')) ? drawNotice : (preferencesDirty ? 'Unsaved changes' : `${preferences.length} ranked`)}</span><Button disabled={drawActionPending || drawDetailsLoading || !preferencesDirty} onClick={onSave} type="button">{drawActionPending ? 'Saving…' : 'Save preferences'}</Button></div>
         </> : null}
         {!mayEdit && !drawDetailsLoading ? <>
           <h3>Your saved preferences</h3>

@@ -1,4 +1,8 @@
-import type { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from 'react';
+import { isValidElement } from 'react';
+import type { HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from 'react';
+
+import { SortableTableHead } from './sortable-table';
+import type { SortableTableHeadProps } from './sortable-table';
 
 function joinClasses(...classes: Array<string | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -24,8 +28,16 @@ export function TableRow({ className, ...props }: HTMLAttributes<HTMLTableRowEle
   return <tr className={joinClasses('ui-table__row', className)} {...props} />;
 }
 
+/** Column headers report the sort state of the control they contain. */
+function sortStateOf(children: ReactNode): 'ascending' | 'descending' | undefined {
+  if (!isValidElement<SortableTableHeadProps>(children) || children.type !== SortableTableHead) return undefined;
+  const { column, direction, sortColumn } = children.props;
+  if (sortColumn !== column) return undefined;
+  return direction === 'asc' ? 'ascending' : 'descending';
+}
+
 export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={joinClasses('ui-table__head', className)} scope={props.scope ?? 'col'} {...props} />;
+  return <th aria-sort={sortStateOf(props.children)} className={joinClasses('ui-table__head', className)} scope={props.scope ?? 'col'} {...props} />;
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {

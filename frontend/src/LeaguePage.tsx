@@ -4,7 +4,6 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronUp,
-  CircleAlert,
   Clock3,
   RefreshCw,
   Table2,
@@ -264,17 +263,7 @@ export function LeaguePage({ attackDirection = 'up', currentPath = window.locati
 
       {status === 'loading' ? <LeagueLoadingState /> : null}
       {status === 'error' ? (
-        <Card className="league-state-card league-state-card--error" role="alert">
-          <CircleAlert aria-hidden="true" size={19} />
-          <div>
-            <strong>League data is unavailable</strong>
-            <p>Try the request again. No standings or results have been inferred locally.</p>
-          </div>
-          <Button onClick={() => { invalidateQueryCache(); setReloadKey((key) => key + 1); }} type="button" variant="secondary">
-            <RefreshCw aria-hidden="true" size={16} />
-            Try again
-          </Button>
-        </Card>
+        <StatusCard onRetry={() => { invalidateQueryCache(); setReloadKey((key) => key + 1); }} title="League data is unavailable" />
       ) : null}
 
       {view === 'rules' ? <RulesWorkspacePage embedded onNavigate={onNavigate} preset={preset} /> : null}
@@ -592,32 +581,7 @@ function CommissionerManagementView({ leagueClient }: { leagueClient: LeagueClie
 
   return (
     <section aria-label="Commissioner management" className="league-management-view">
-      <Card className="league-management-card">
-        <div className="league-management-card__heading">
-          <div>
-            <p className="eyebrow">League management</p>
-            <h2>Assigned managers</h2>
-          </div>
-          {status === 'ready' && management ? <span className="league-management-card__places">{management.availableTeamCount} open {management.availableTeamCount === 1 ? 'place' : 'places'}</span> : null}
-        </div>
-        {status === 'loading' ? <p className="league-management-card__status">Loading league places…</p> : null}
-        {status === 'error' ? <p className="league-management-card__status" role="alert">League management is temporarily unavailable.</p> : null}
-        {status === 'ready' ? (
-          <>
-            {activeTeams.length > 0 ? (
-              <div aria-label="Assigned managers" className="league-management-list">
-                {activeTeams.map((team) => (
-                  <div className="league-management-row" key={team.teamId}>
-                    <div className="league-management-row__identity"><strong>{team.managerName ?? 'Unnamed manager'}</strong>{team.managerEmail ? <span>{team.managerEmail}</span> : null}</div>
-                    <span className="league-management-row__team">{team.teamName}</span>
-                  </div>
-                ))}
-              </div>
-            ) : <p className="league-management-card__empty">No managers are assigned.</p>}
-          </>
-        ) : null}
-      </Card>
-      {status === 'ready' ? (
+      {status === 'ready' && teams.length > 0 ? (
         <Card className="league-management-card">
           <div className="league-management-card__heading">
             <div>
@@ -626,7 +590,7 @@ function CommissionerManagementView({ leagueClient }: { leagueClient: LeagueClie
             </div>
           </div>
           <div aria-label="League teams" className="league-management-list league-management-list--teams">
-            {[...openTeams, ...activeTeams].map((team) => {
+            {openTeams.map((team) => {
               const teamInviteUrl = inviteUrls[team.teamId];
               const teamInviteStatus = inviteStatus[team.teamId] ?? 'idle';
               const teamCopyStatus = copyStatus[team.teamId] ?? 'idle';
@@ -662,6 +626,31 @@ function CommissionerManagementView({ leagueClient }: { leagueClient: LeagueClie
         {pendingInviteStatus === 'ready' && pendingInvites.length > 0 ? <div aria-label="Pending league invites" className="league-management-list">{pendingInvites.map((invite) => <div className="league-management-row" key={invite.inviteId}><div className="league-management-row__identity"><strong>{invite.teamName}</strong><span>{invite.leagueName} · Created {formatInviteDate(invite.createdAt)}</span></div><Button disabled={pendingInviteAction === invite.inviteId} onClick={() => void revokeInvite(invite)} type="button" variant="secondary">{pendingInviteAction === invite.inviteId ? 'Revoking…' : 'Revoke invite'}</Button></div>)}</div> : null}
         {pendingInviteNotice ? <p className="league-management-card__status" role="status">{pendingInviteNotice}</p> : null}
       </Card> : null}
+      <Card className="league-management-card">
+        <div className="league-management-card__heading">
+          <div>
+            <p className="eyebrow">League management</p>
+            <h2>Assigned managers</h2>
+          </div>
+          {status === 'ready' && management ? <span className="league-management-card__places">{management.availableTeamCount} open {management.availableTeamCount === 1 ? 'place' : 'places'}</span> : null}
+        </div>
+        {status === 'loading' ? <p className="league-management-card__status">Loading league places…</p> : null}
+        {status === 'error' ? <p className="league-management-card__status" role="alert">League management is temporarily unavailable.</p> : null}
+        {status === 'ready' ? (
+          <>
+            {activeTeams.length > 0 ? (
+              <div aria-label="Assigned managers" className="league-management-list">
+                {activeTeams.map((team) => (
+                  <div className="league-management-row" key={team.teamId}>
+                    <div className="league-management-row__identity"><strong>{team.managerName ?? 'Unnamed manager'}</strong>{team.managerEmail ? <span>{team.managerEmail}</span> : null}</div>
+                    <span className="league-management-row__team">{team.teamName}</span>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="league-management-card__empty">No managers are assigned.</p>}
+          </>
+        ) : null}
+      </Card>
     </section>
   );
 }
@@ -936,7 +925,7 @@ function RoundCarousel({ allFixtures, leagueClient, managerTeamId, onOpenFixture
         })}
       </nav>
       <div className="league-round-results-panel">
-        <RoundResultsTable round={rounds[selectedRoundIndex]} teams={teams} />
+        <RoundResultsTable managerTeamId={managerTeamId} round={rounds[selectedRoundIndex]} teams={teams} />
       </div>
     </section>
   );
@@ -1476,7 +1465,7 @@ function TableView({ managerTeamId, onReload, snapshot }: { managerTeamId: strin
   const recentGameweeks = standingsFormGameweeks(regularSeasonFixtures);
 
   if (snapshot.failedReads?.includes('table')) {
-    return <Card className="league-state-card league-state-card--error" role="alert"><CircleAlert aria-hidden="true" size={18} /><div><strong>Standings are unavailable</strong><p>Fixture and commissioner data can still load independently.</p></div><Button onClick={onReload} type="button" variant="secondary"><RefreshCw aria-hidden="true" size={16} />Retry table</Button></Card>;
+    return <StatusCard onRetry={onReload} title="Standings are unavailable" />;
   }
   return (
     <div className="league-page__content">
@@ -1501,7 +1490,7 @@ function TableView({ managerTeamId, onReload, snapshot }: { managerTeamId: strin
   );
 }
 
-function RoundResultsTable({ round, teams }: { round?: FixtureRoundGroup; teams: LeagueTeam[] }) {
+function RoundResultsTable({ managerTeamId, round, teams }: { managerTeamId: string | null; round?: FixtureRoundGroup; teams: LeagueTeam[] }) {
   if (!round) return null;
 
   const fixtures = completedRegularSeasonFixtures(round.gameweeks.flatMap((gameweek) => gameweek.fixtures));
@@ -1565,7 +1554,7 @@ function RoundResultsTable({ round, teams }: { round?: FixtureRoundGroup; teams:
             <UiTableRow><TableHead aria-label="Position">#</TableHead><TableHead>Team</TableHead><TableHead>Form</TableHead><TableHead>W-D-L</TableHead><TableHead>For–Aga</TableHead><TableHead>Pts</TableHead><TableHead>DP</TableHead></UiTableRow>
           </TableHeader>
           <TableBody>
-            {orderedRows.map((row) => <TableRow key={row.team.id} row={row} fixtures={fixtures} gameweeks={gameweeks} />)}
+            {orderedRows.map((row) => <TableRow isOwn={row.team.id === managerTeamId} key={row.team.id} row={row} fixtures={fixtures} gameweeks={gameweeks} />)}
           </TableBody>
         </Table>
       </div>

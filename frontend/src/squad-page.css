@@ -53,7 +53,7 @@
   margin-top: 0;
 }
 
-.squad-page button,
+:where(.squad-page) :where(button),
 .squad-page input,
 .squad-page select {
   font: inherit;
@@ -1047,10 +1047,10 @@
 
 .squad-page__bench-order {
   bottom: auto;
-  left: 0.25rem;
   color: var(--squad-muted);
   font-size: 0.6875rem;
   position: absolute;
+  right: 0.25rem;
   top: 0.2rem;
 }
 
@@ -1275,7 +1275,7 @@
 }
 
 .squad-page__list-table col.player {
-  width: 58%;
+  width: 52%;
 }
 
 .squad-page__list-table col.points {
@@ -1287,7 +1287,7 @@
 }
 
 .squad-page__list-table col.availability {
-  width: 9%;
+  width: 15%;
 }
 
 .squad-page__list-table th,
@@ -1888,12 +1888,6 @@
 
 .squad-page__change-player.added {
   border-color: var(--squad-success);
-}
-
-.squad-page .ui-button {
-  border-radius: 0.65rem;
-  font-size: 0.7rem;
-  min-height: 2.45rem;
 }
 
 .squad-page .ui-button-primary {
@@ -2914,3 +2908,12 @@
 .squad-page__player-row-identity:disabled { opacity: 1; }
 .squad-page__player-row:focus-within { outline: 2px solid var(--ring); outline-offset: -2px; }
 .squad-page__player-row-identity:focus-visible { outline: none; }
+
+.squad-page__matchweek { display: grid; gap: inherit; min-width: 0; }
+.squad-page__matchweek:not(:has(> :not([hidden]))) { display: none; }
+
+@media (min-width: 901px) {
+  .squad-page__matchweek { gap: 0.75rem; grid-template-columns: minmax(14rem, auto) minmax(0, 1fr); }
+  .squad-page__matchweek > .squad-page__matchweek-controls:first-child,
+  .squad-page__matchweek > [hidden] + .squad-page__matchweek-controls { grid-column: 1 / -1; }
+}

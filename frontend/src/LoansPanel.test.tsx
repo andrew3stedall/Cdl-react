@@ -139,6 +139,7 @@ describe('LoansPanel', () => {
     expect(container.textContent).toContain('Agree');
     expect(container.textContent).not.toContain('Cancel proposal');
     click(container, 'Agree');
+    click(container, 'Confirm loan');
     await settle();
 
     expect(container.textContent).toContain('Loan terms agreed. Awaiting required approval.');

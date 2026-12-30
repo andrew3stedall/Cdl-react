@@ -333,6 +333,7 @@ export function ThemePresetProvider({
     });
     fdrPalette.forEach((color, index) => {
       root.style.setProperty(`--cdl-fdr-${index + 1}`, color);
+      root.style.setProperty(`--cdl-fdr-text-${index + 1}`, getAccessibleAccentText(color, [colors.background, colors.card, colors.surface, colors.secondary], 5.2));
       root.style.setProperty(`--cdl-fdr-fill-${index + 1}`, fdrFillPalette[index]);
       root.style.setProperty(`--cdl-fdr-fill-foreground-${index + 1}`, getFdrFillForeground(fdrFillPalette[index]));
     });

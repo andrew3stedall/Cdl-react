@@ -1,4 +1,4 @@
-.ui-status-card {
+.ui-card.ui-status-card {
   align-items: center;
   border-left: 3px solid var(--destructive);
   display: flex;

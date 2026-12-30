@@ -209,11 +209,11 @@ function renderPage(
 }
 
 describe('ManagerDeskPage', () => {
-  test('reserves the full fixture board while desk data is loading', () => {
+  test('reserves the featured fixture while desk data is loading', () => {
     const { container, root } = renderPage(() => undefined, new MemorySquadClient(), () => undefined, new PendingManagerDeskClient());
 
     expect(container.querySelector('.manager-desk__fixture-focus--loading')).not.toBeNull();
-    expect(container.querySelectorAll('.manager-desk__fixture-focus--loading .manager-desk__fixture-matchup')).toHaveLength(4);
+    expect(container.querySelectorAll('.manager-desk__fixture-focus--loading .manager-desk__fixture-matchup')).toHaveLength(1);
     expect(container.querySelector('.manager-desk__loading-support-grid')).not.toBeNull();
 
     act(() => root.unmount());
@@ -235,7 +235,7 @@ describe('ManagerDeskPage', () => {
     expect(container.querySelector('button[aria-label="Desk"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelector('.cdl-page-hero .manager-account-menu')).not.toBeNull();
     expect(container.textContent).toContain('Review lineup');
-    expect(container.textContent).toContain('Open squad');
+    expect(container.textContent).not.toContain('Open squad');
     expect(container.textContent).not.toContain('Your captaincy needs checking.');
     expect(container.textContent).not.toContain('Check squad availability.');
     expect(container.textContent).not.toContain('Your next draw is approaching.');
@@ -252,7 +252,7 @@ describe('ManagerDeskPage', () => {
     expect(container.querySelector('[aria-label="Account menu"]')?.textContent).toContain('Profile');
 
     const teamButton = [...container.querySelectorAll<HTMLButtonElement>('button')]
-      .find((button) => button.textContent?.includes('Review team'));
+      .find((button) => button.textContent?.includes('Review lineup'));
     await act(async () => {
       teamButton?.click();
     });

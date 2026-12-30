@@ -167,7 +167,7 @@ function PlayerToken({
     : pointsPlaceholderLabel ?? 'Fantasy points pending';
 
   return (
-    <span aria-label={`Shirt for ${player.displayName}`} className={`player-card__token${showOpponent ? ' player-card__token--with-opponent' : ''}${positionClass}`} role="img">
+    <span className={`player-card__token${showOpponent ? ' player-card__token--with-opponent' : ''}${positionClass}`}>
       {showPositionMarker && player.position ? <PositionMarker position={player.position} /> : null}
       <span aria-hidden="true" className="player-card__shirt-crop">
         <TeamShirt large team={player.team} />

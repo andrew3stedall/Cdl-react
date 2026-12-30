@@ -491,6 +491,8 @@ test('Market renders distinct empty and failed-read states with recovery control
       await route.fulfill({ status: 503, json: { detail: 'Temporary browser fixture outage.' } });
     });
   }
+  // The first reads may already be persisted; drop them so the reload has to hit the failing API.
+  await page.addInitScript(() => { indexedDB.deleteDatabase('cdl-react-query-cache'); });
   await page.reload();
   await expect(page.locator('.market-page__error')).toContainText('Market data is temporarily unavailable.');
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();

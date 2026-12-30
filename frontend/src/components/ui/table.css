@@ -13,7 +13,8 @@
   font: inherit;
   gap: 0.35rem;
   justify-content: inherit;
-  min-height: 1.8rem;
+  min-height: 2.75rem;
+  min-width: 1.75rem;
   padding: 0;
   text-align: inherit;
   white-space: inherit;
@@ -32,6 +33,6 @@
 
 .ui-table-sort:focus-visible {
   border-radius: 0.2rem;
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }

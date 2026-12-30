@@ -974,8 +974,7 @@ function AppearanceSettingsCard({
     <Card className="profile-card profile-appearance-card profile-settings-card">
       <div className="profile-card__header">
         <div>
-          <p className="profile-card__eyebrow">Workspace appearance</p>
-          <h2>Theme mode</h2>
+          <h2>Presets</h2>
         </div>
         <AppearanceIcon preset={preset} />
       </div>

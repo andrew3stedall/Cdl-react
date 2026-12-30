@@ -186,7 +186,6 @@ export function ManagerDeskPage({
               <RecentFormCard
                 fixtures={data.recentFixtures}
                 managerTeam={data.selection.managerTeam}
-                onNavigate={onNavigate}
               />
             )}
           </div>
@@ -205,7 +204,7 @@ function ManagerDeskLoadingState() {
           <span className="manager-desk__loading-line manager-desk__loading-line--tiny" />
         </div>
         <div className="manager-desk__fixture-list">
-          {Array.from({ length: 4 }, (_, index) => (
+          {Array.from({ length: 1 }, (_, index) => (
             <article className={`manager-desk__fixture-matchup${index === 0 ? ' manager-desk__fixture-matchup--featured' : ''}`} key={index}>
               <div className="manager-desk__fixture-board">
                 <div className="manager-desk__fixture-manager manager-desk__fixture-manager--home">
@@ -529,10 +528,11 @@ function PriorityStack({ data, flaggedPlayers, isEditable, notifications, now, o
       content: <WaiverDrawCard availablePlayers={data.availablePlayers} deadlineAt={data.drawDeadlineAt} interestCount={data.interestCount} now={now} urgency={drawUrgency} onNavigate={onNavigate} />,
     });
   }
-  if (isEditable) {
+  // The flagged-starters card already leads to the lineup.
+  if (isEditable && (flaggedPlayers.length === 0 || !data.selection.players.some((player) => player.captain))) {
     items.push({
       key: 'lineup',
-      priority: flaggedPlayers.length > 0 ? 'normal' : 'high',
+      priority: 'high',
       content: <LineupActionCard selection={data.selection} onNavigate={onNavigate} />,
     });
   }
@@ -564,7 +564,7 @@ function InjuryAlertCard({ flaggedPlayers, selection, onNavigate }: { flaggedPla
     const lineup = selection.players.find((candidate) => candidate.id === player.id);
     return lineup?.captain || lineup?.viceCaptain;
   });
-  return <article className={`manager-desk__priority-card manager-desk__priority-card--injury${critical ? ' manager-desk__priority-card--critical' : ''}`}><div className="manager-desk__priority-card-heading"><span className="manager-desk__priority-icon"><ShieldAlert aria-hidden="true" size={20} /></span><div><span className="manager-desk__fixture-kicker">{critical ? 'Captaincy risk' : 'Starting XI risk'}</span><h3>{critical ? 'Check captaincy' : 'Unavailable starters'}</h3></div></div><div className="manager-desk__priority-player-list">{flaggedPlayers.slice(0, 3).map((player) => { const lineup = selection.players.find((candidate) => candidate.id === player.id); return <button key={player.id} onClick={() => onNavigate('/squad')} type="button"><TeamShirt className="manager-desk__available-shirt" team={player.epl_team.short_name ?? player.epl_team.name} /><span><strong>{player.display_name}</strong><small>{lineup?.captain ? 'Captain' : lineup?.viceCaptain ? 'Vice-captain' : 'Starting XI'} · {availabilityIssueLabel(player) ?? 'Check status'}</small></span><ChevronRight aria-hidden="true" size={17} /></button>; })}</div><div className="manager-desk__card-actions"><Button onClick={() => onNavigate('/team-selection')} type="button">Review lineup <ArrowRight aria-hidden="true" size={16} /></Button><Button onClick={() => onNavigate('/squad')} type="button" variant="ghost">Open squad</Button></div></article>;
+  return <article className={`manager-desk__priority-card manager-desk__priority-card--injury${critical ? ' manager-desk__priority-card--critical' : ''}`}><div className="manager-desk__priority-card-heading"><span className="manager-desk__priority-icon"><ShieldAlert aria-hidden="true" size={20} /></span><div><span className="manager-desk__fixture-kicker">{critical ? 'Captaincy risk' : 'Starting XI risk'}</span><h3>{critical ? 'Check captaincy' : 'Unavailable starters'}</h3></div></div><div className="manager-desk__priority-player-list">{flaggedPlayers.slice(0, 3).map((player) => { const lineup = selection.players.find((candidate) => candidate.id === player.id); return <button key={player.id} onClick={() => onNavigate(`/players/${encodeURIComponent(player.id)}`)} type="button"><TeamShirt className="manager-desk__available-shirt" team={player.epl_team.short_name ?? player.epl_team.name} /><span><strong>{player.display_name}</strong><small>{lineup?.captain ? 'Captain' : lineup?.viceCaptain ? 'Vice-captain' : 'Starting XI'} · {availabilityIssueLabel(player) ?? 'Check status'}</small></span><ChevronRight aria-hidden="true" size={17} /></button>; })}</div><div className="manager-desk__card-actions"><Button onClick={() => onNavigate('/team-selection')} type="button">Review lineup <ArrowRight aria-hidden="true" size={16} /></Button></div></article>;
 }
 
 function LockedStatusCard({ onNavigate }: { onNavigate: (href: string) => void }) {
@@ -574,7 +574,7 @@ function LockedStatusCard({ onNavigate }: { onNavigate: (href: string) => void }
 function WaiverDrawCard({ availablePlayers, deadlineAt, interestCount, now, urgency, onNavigate }: { availablePlayers: SquadApiPlayer[]; deadlineAt: string | null; interestCount: number; now: number; urgency: Priority; onNavigate: (href: string) => void }) {
   const urgent = urgency === 'critical';
   const hasInterests = interestCount > 0;
-  return <article className={`manager-desk__priority-card manager-desk__draw-card${urgent ? ' manager-desk__draw-card--urgent' : ''}`}><div className="manager-desk__draw-copy"><div className="manager-desk__priority-card-heading"><span className="manager-desk__priority-icon"><Users aria-hidden="true" size={20} /></span><div><span className="manager-desk__fixture-kicker">Waiver draw</span><h3>{urgent && !hasInterests ? 'No interests registered' : 'Next draw'}</h3></div></div><div className="manager-desk__draw-countdown"><span>Draw in</span><strong>{formatCountdown(deadlineAt, now)}</strong></div>{hasInterests ? <p>{interestCount} interest{interestCount === 1 ? '' : 's'} registered.</p> : null}<Button onClick={() => onNavigate('/scouting/interests')} type="button" variant={urgent ? 'primary' : 'secondary'}>{hasInterests ? 'Review interests' : 'Add interests'} <ArrowRight aria-hidden="true" size={16} /></Button></div>{availablePlayers.length > 0 ? <div className="manager-desk__draw-players"><PanelHeading icon={<Search aria-hidden="true" size={18} />} label="Available players" title="Free agents" action="View market" onAction={() => onNavigate('/scouting')} /><div className="manager-desk__available-list">{availablePlayers.slice(0, 3).map((player) => <button className="manager-desk__available-row" key={player.id} onClick={() => onNavigate(`/players/${encodeURIComponent(player.id)}`)} type="button"><TeamShirt className="manager-desk__available-shirt" team={player.epl_team.short_name ?? player.epl_team.name} /><span><strong>{player.display_name}</strong><small>{player.position} · {player.epl_team.short_name ?? player.epl_team.name}</small></span><ChevronRight aria-hidden="true" size={17} /></button>)}</div></div> : null}</article>;
+  return <article className={`manager-desk__priority-card manager-desk__draw-card${urgent ? ' manager-desk__draw-card--urgent' : ''}`}><div className="manager-desk__draw-copy"><div className="manager-desk__priority-card-heading"><span className="manager-desk__priority-icon"><Users aria-hidden="true" size={20} /></span><div><span className="manager-desk__fixture-kicker">Waiver draw</span><h3>{urgent && !hasInterests ? 'No interests registered' : 'Next draw'}</h3></div></div><div className="manager-desk__draw-countdown"><span>Draw in</span><strong>{formatCountdown(deadlineAt, now)}</strong></div>{hasInterests ? <p>{interestCount} interest{interestCount === 1 ? '' : 's'} registered.</p> : null}<div className="manager-desk__card-actions"><Button onClick={() => onNavigate(hasInterests ? '/scouting/draws' : '/scouting/interests')} type="button" variant={urgent ? 'primary' : 'secondary'}>{hasInterests ? 'View draw' : 'Add interests'} <ArrowRight aria-hidden="true" size={16} /></Button>{hasInterests ? <Button onClick={() => onNavigate('/scouting/interests')} type="button" variant="ghost">Interests</Button> : null}</div></div>{availablePlayers.length > 0 ? <div className="manager-desk__draw-players"><PanelHeading icon={<Search aria-hidden="true" size={18} />} label="Available players" title="Free agents" action="View market" onAction={() => onNavigate('/scouting')} /><div className="manager-desk__available-list">{availablePlayers.slice(0, 3).map((player) => <button className="manager-desk__available-row" key={player.id} onClick={() => onNavigate(`/players/${encodeURIComponent(player.id)}`)} type="button"><TeamShirt className="manager-desk__available-shirt" team={player.epl_team.short_name ?? player.epl_team.name} /><span><strong>{player.display_name}</strong><small>{player.position} · {player.epl_team.short_name ?? player.epl_team.name}</small></span><ChevronRight aria-hidden="true" size={17} /></button>)}</div></div> : null}</article>;
 }
 
 function LineupActionCard({ selection, onNavigate }: { selection: TeamSelectionSnapshot; onNavigate: (href: string) => void }) {
@@ -596,9 +596,9 @@ function DeskUpdatesCard({ notifications, onNavigate }: { notifications: SquadAp
   return <section aria-labelledby="manager-desk-updates-title" className="manager-desk__support-card"><PanelHeading icon={<Zap aria-hidden="true" size={19} />} label="Desk updates" title={notification ? notification.title : 'All clear'} /><p>{notification?.message ?? 'No new messages or trade proposals need your attention.'}</p>{notification ? <Button onClick={() => onNavigate(notification.action_href || '/squad')} type="button" variant="ghost">Review <ArrowRight aria-hidden="true" size={16} /></Button> : null}</section>;
 }
 
-function RecentFormCard({ fixtures, managerTeam, onNavigate }: { fixtures: LeagueFixture[]; managerTeam: { id: string; name: string }; onNavigate: (href: string) => void }) {
+function RecentFormCard({ fixtures, managerTeam }: { fixtures: LeagueFixture[]; managerTeam: { id: string; name: string } }) {
   const form = formForTeam(managerTeam.id, fixtures);
-  return <section aria-labelledby="manager-desk-form-title" className="manager-desk__support-card"><PanelHeading icon={<BarChart3 aria-hidden="true" size={19} />} label="Recent form" title="Last gameweeks" />{form.length > 0 ? <FormBlocks form={form} /> : <p className="manager-desk__empty-message">No completed gameweeks to compare yet.</p>}<Button onClick={() => onNavigate('/league')} type="button" variant="ghost">Open league <ArrowRight aria-hidden="true" size={16} /></Button></section>;
+  return <section aria-labelledby="manager-desk-form-title" className="manager-desk__support-card"><PanelHeading icon={<BarChart3 aria-hidden="true" size={19} />} label="Recent form" title="Last gameweeks" />{form.length > 0 ? <FormBlocks form={form} /> : <p className="manager-desk__empty-message">No completed gameweeks to compare yet.</p>}</section>;
 }
 
 function PanelHeading({ icon, label, title, action, onAction }: { icon: ReactNode; label: string; title: string; action?: string; onAction?: () => void }) {

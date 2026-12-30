@@ -465,3 +465,23 @@ textarea:focus-visible {
 @media (max-width: 520px) {
   .cdl-tabs > .ui-button { font-size: 0.8125rem; padding-inline: 0.5rem; }
 }
+
+.feature-screen.route-not-found { padding-top: 4rem; }
+
+/* 1rem keeps iOS from zooming the page when a field takes focus. */
+@media (max-width: 900px) {
+  .ui-select select,
+  .loans-panel__form select,
+  .loans-panel__form input,
+  .draft-workspace select,
+  .draft-workspace input:not([type='checkbox']),
+  .rules-page__filters input { font-size: 1rem; min-height: 2.75rem; }
+}
+
+/* Faded primary fill leaves disabled labels unreadable; use the neutral surface instead. */
+.ui-button-primary:disabled {
+  background: var(--secondary);
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  opacity: 1;
+}

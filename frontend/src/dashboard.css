@@ -31,6 +31,7 @@
 }
 
 .dashboard-chart-bar {
+  overflow: hidden;
   align-items: center;
   background: var(--secondary);
   border: 1px solid var(--cdl-border);

@@ -132,7 +132,6 @@
 .draft-workspace__positions { display: flex; gap: 0.35rem; margin-bottom: 0.75rem; }
 .draft-workspace__positions .ui-button { flex: 1 1 0; min-width: 0; padding-inline: 0.25rem; }
 .draft-workspace__positions .ui-button[aria-pressed='true'] { background: color-mix(in srgb, var(--primary) 14%, var(--card)); border-color: var(--primary); color: var(--theme-primary-text, var(--primary)); }
-.draft-workspace__pick { border-color: var(--primary); color: var(--theme-primary-text, var(--primary)); }
 .draft-workspace__position--gkp { color: var(--cdl-position-gkp-text, inherit); }
 .draft-workspace__position--def { color: var(--cdl-position-def-text, inherit); }
 .draft-workspace__position--mid { color: var(--cdl-position-mid-text, inherit); }
@@ -143,3 +142,9 @@
   .draft-workspace__grid[data-panel='players'] > .draft-workspace__board,
   .draft-workspace__grid[data-panel='board'] > .draft-workspace__pool { display: none; }
 }
+
+.draft-workspace__pick-error { flex-basis: 100%; margin: 0; }
+.draft-workspace__player { flex-wrap: wrap; }
+.draft-workspace__loading { display: grid; gap: 0.75rem; }
+.draft-workspace__loading > span { background: var(--secondary); border: 1px solid var(--border); border-radius: var(--radius); height: 4.5rem; }
+.draft-workspace__loading > span:last-child { height: 20rem; }

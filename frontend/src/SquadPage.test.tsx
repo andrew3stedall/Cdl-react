@@ -789,9 +789,9 @@ describe('SquadPage', () => {
     expect(container.querySelector('[aria-label="Squad-management actions"]')).not.toBeNull();
     expect([...container.querySelectorAll('.player-profile__action > span')].map((node) => node.textContent)).toEqual([
       'Sub',
-      'Remove',
       'Captain',
       'Vice',
+      'Remove',
     ]);
     expect(container.querySelector('.player-profile__action-role-badge:not(.vice)')).not.toBeNull();
     expect(container.querySelector('.player-profile__action-role-badge.vice')).not.toBeNull();

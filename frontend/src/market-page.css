@@ -689,6 +689,7 @@
 .market-page__empty .ui-button { margin-top: 0.35rem; }
 
 .market-page__activity-panel {
+  align-content: start;
   display: grid;
   gap: 1rem;
 }
@@ -1499,7 +1500,6 @@
   .market-page__activity-row { align-items: center; flex-wrap: nowrap; }
   .market-page__activity-row .market-page__player-identity { flex-basis: auto; }
 }
-.market-page__draw-save { justify-self: start; }
 
 .market-page__scouting-team { grid-template-rows: auto; height: 100%; }
 .market-page__scouting-team-header h3 { font-size: 1rem; margin: 0; }
@@ -1530,3 +1530,28 @@
 .market-page__scouting-loading { grid-template-columns: minmax(0, 1fr); justify-content: stretch; justify-items: stretch; place-items: stretch; }
 .market-page__scouting-skeleton { display: block; width: 100%; }
 .market-page__trade-row > div > span { font-size: 0.8125rem; }
+
+.market-page__scouting-position { align-content: start; }
+
+.market-page__draw-panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem; }
+
+.market-page__draw-savebar {
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  bottom: calc(var(--cdl-mobile-navigation-clearance, 0px) + 0.5rem);
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0.5rem 0.5rem 0.5rem 0.85rem;
+  position: sticky;
+  z-index: 3;
+}
+
+.market-page__draw-savebar > span { color: var(--market-muted); font-size: 0.8125rem; font-weight: 650; }
+
+/* The team select and swipe cover this on phones, where the arrows would sit on top of players. */
+@media (max-width: 700px) {
+  .market-page__scouting-carousel .ui-carousel__button { display: none; }
+}

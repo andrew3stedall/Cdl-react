@@ -66,7 +66,8 @@ export function AppShell({
 }: AppShellProps) {
   const { preset } = useThemePreset();
   const contextNavigation = getContextNavigation(currentPath);
-  const activePage = getNavigationItemByPath(currentPath) ?? primaryNavigationItems[0];
+  const activePage = getNavigationItemByPath(currentPath);
+  const pageLabel = activePage?.label ?? (currentPath.startsWith('/players/') ? 'Player' : 'Page not found');
   const displayName = managerNicknameForName(session.user?.displayName) ?? 'Authenticated user';
   const isDeskLandingPage = currentPath === '/' || currentPath === '/team' || currentPath === '/dashboard';
   const initials = displayName
@@ -105,7 +106,7 @@ export function AppShell({
         <header className="shell-header">
           <div className="shell-title-group">
             <div className="shell-heading">
-              <p className="shell-heading__title">{activePage.label}</p>
+              <p className="shell-heading__title">{pageLabel}</p>
             </div>
           </div>
 

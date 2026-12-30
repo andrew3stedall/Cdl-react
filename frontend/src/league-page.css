@@ -2907,3 +2907,16 @@
 }
 .league-gameweek-carousel__header { top: 0.2rem; }
 .league-gameweek-carousel__steps .ui-button { height: 2.5rem; min-height: 2.5rem; }
+
+.league-gameweek-fixture__teams { align-items: start; }
+.league-gameweek-fixture__centre { align-self: center; }
+
+.league-round-carousel__dot { height: 2.75rem; width: 2.25rem; }
+
+@media (max-width: 700px) {
+  .league-round-results-panel { width: calc(100% - 2 * var(--cdl-page-gutter, 0.85rem)); }
+}
+
+.league-gameweek-section { padding-bottom: 0.7rem; }
+
+.league-gameweek-fixture-row:last-child { border-bottom: 1px solid var(--border); }

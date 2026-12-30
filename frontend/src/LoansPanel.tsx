@@ -251,13 +251,19 @@ function LoanRow({ client, loan, managerTeamId, onDecide, pending }: {
 }) {
   const isLender = loan.lender_team_id === managerTeamId;
   const isBorrower = loan.borrower_team_id === managerTeamId;
+  const [confirming, setConfirming] = useState(false);
   return (
     <article className="loans-panel__row">
       <LoanSummary loan={loan} />
       {loan.status === 'proposed' && isBorrower ? (
         <div className="loans-panel__actions">
-          <Button disabled={pending} onClick={() => void onDecide(loan, 'agreed')} type="button">{pending ? 'Saving…' : 'Agree'}</Button>
-          <Button disabled={pending} onClick={() => void onDecide(loan, 'rejected')} type="button" variant="secondary">Reject</Button>
+          {confirming ? <>
+            <Button autoFocus disabled={pending} onClick={() => void onDecide(loan, 'agreed')} type="button">{pending ? 'Saving…' : 'Confirm loan'}</Button>
+            <Button disabled={pending} onClick={() => setConfirming(false)} type="button" variant="ghost">Cancel</Button>
+          </> : <>
+            <Button disabled={pending} onClick={() => setConfirming(true)} type="button">Agree</Button>
+            <Button disabled={pending} onClick={() => void onDecide(loan, 'rejected')} type="button" variant="secondary">{pending ? 'Saving…' : 'Reject'}</Button>
+          </>}
         </div>
       ) : null}
       {loan.status === 'proposed' && isLender ? <div className="loans-panel__actions"><Button disabled={pending} onClick={() => void onDecide(loan, 'cancelled')} type="button" variant="secondary">{pending ? 'Cancelling…' : 'Cancel proposal'}</Button></div> : null}

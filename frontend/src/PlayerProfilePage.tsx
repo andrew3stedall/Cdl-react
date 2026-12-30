@@ -494,13 +494,6 @@ export function PlayerProfilePage({
                 onClick={onStartSubstitution ?? openBenchActions}
               />
               <ActionButton
-                danger
-                disabled={player.status !== 'owned' || pendingAction !== null}
-                icon={CircleX}
-                label={pendingAction === 'remove' ? 'Loading…' : 'Remove'}
-                onClick={() => void openRemoveActions()}
-              />
-              <ActionButton
                 active={captaincy === 'captain'}
                 disabled={isLocked || squadStatus !== 'starter' || captaincy === 'captain' || pendingAction !== null}
                 visual={<PlayerRoleBadge role="captain" />}
@@ -513,6 +506,13 @@ export function PlayerProfilePage({
                 visual={<PlayerRoleBadge role="vice" />}
                 label="Vice"
                 onClick={() => changeCaptaincy('vice_captain')}
+              />
+              <ActionButton
+                danger
+                disabled={player.status !== 'owned' || pendingAction !== null}
+                icon={CircleX}
+                label={pendingAction === 'remove' ? 'Loading…' : 'Remove'}
+                onClick={() => void openRemoveActions()}
               />
             </>
           )}

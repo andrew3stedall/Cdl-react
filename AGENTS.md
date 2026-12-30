@@ -77,6 +77,9 @@ Core skills:
 - `.agents/skills/issue-writer/SKILL.md`
 - `.agents/skills/docs-writer/SKILL.md`
 - `.agents/skills/github-planning-loop/SKILL.md`
+- `.agents/skills/ux-council/SKILL.md`
+- `.agents/skills/council/SKILL.md` (UX council dependency)
+- `.agents/skills/research/SKILL.md` (UX council dependency)
 
 Execution skills:
 

@@ -11,6 +11,12 @@ This folder contains repo-scoped planning and execution instructions for CDL Rea
 - `docs-writer`
 - `github-planning-loop`
 
+## UX review skills
+
+- `ux-council` — screenshot-based UX improvement rounds.
+- `council` — reviewer coordination, scoring, and PR reporting used by `ux-council`.
+- `research` — reference-app research used by `ux-council` when no UX reference note exists.
+
 ## Execution skills
 
 - `execution/milestone-executor`

@@ -213,8 +213,8 @@ function ManagerDeskLoadingState() {
                   <span className="manager-desk__loading-line manager-desk__loading-line--record" />
                 </div>
                 <div className="manager-desk__fixture-comparison">
-                  {Array.from({ length: index === 0 ? 6 : 5 }, (_, rowIndex) => (
-                    <span className={`manager-desk__loading-comparison-row${rowIndex === 0 && index === 0 ? ' is-current' : ''}`} key={rowIndex}>
+                  {Array.from({ length: 5 }, (_, rowIndex) => (
+                    <span className="manager-desk__loading-comparison-row" key={rowIndex}>
                       <i /><i /><i />
                     </span>
                   ))}

@@ -910,7 +910,7 @@ export function SquadPage({
         <section aria-label="Squad attention" className="squad-page__attention">
           <CircleAlert aria-hidden="true" size={18} />
           <div><strong>{proposedTradeCount} proposed {proposedTradeCount === 1 ? 'trade needs' : 'trades need'} review</strong></div>
-          <a href="/scouting/trades" onClick={(event) => navigateInternally(event, '/scouting/trades')}>Review</a>
+          <a className="ui-button ui-button-secondary" href="/scouting/trades" onClick={(event) => navigateInternally(event, '/scouting/trades')}>Review</a>
         </section>
       ) : null}
 

@@ -67,7 +67,9 @@ export function AppShell({
   const { preset } = useThemePreset();
   const contextNavigation = getContextNavigation(currentPath);
   const activePage = getNavigationItemByPath(currentPath);
-  const pageLabel = activePage?.label ?? (currentPath.startsWith('/players/') ? 'Player' : 'Page not found');
+  const routeKey = getPageRouteKey(currentPath);
+  const pageLabel = activePage?.label
+    ?? (routeKey === 'analytics' ? 'Analytics' : routeKey === 'player-profile' ? 'Player' : 'Page not found');
   const displayName = managerNicknameForName(session.user?.displayName) ?? 'Authenticated user';
   const isDeskLandingPage = currentPath === '/' || currentPath === '/team' || currentPath === '/dashboard';
   const initials = displayName

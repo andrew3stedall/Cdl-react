@@ -217,7 +217,7 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
   const autoPickArmed = confirmingAutoPick !== null && confirmingAutoPick === room?.pick_number;
 
   return (
-    <main className="feature-screen draft-workspace" data-theme-preset={preset.name}>
+    <main aria-labelledby="live-draft-title" className="feature-screen draft-workspace" data-theme-preset={preset.name}>
       <PageHero
         title="Live draft"
         titleId="live-draft-title"

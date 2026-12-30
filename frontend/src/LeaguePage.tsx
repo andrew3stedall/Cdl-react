@@ -1259,10 +1259,17 @@ interface TeamProgress {
   yetToPlay: number | null;
 }
 
+/** Names the fixture and, once there is one, its score, which the label would otherwise hide. */
+function fixtureButtonLabel(fixture: LeagueFixture): string {
+  const { awayScore, homeScore } = fixture.score;
+  const label = `${fixtureActionLabel(fixture)} for ${fixtureParticipantName(fixture.homeTeam)} versus ${fixtureParticipantName(fixture.awayTeam)}`;
+  return homeScore === null || awayScore === null ? label : `${label}, ${homeScore}–${awayScore}`;
+}
+
 function GameweekSpotlightFixture({ allFixtures, fixture, group, onOpen, positions, progress }: { allFixtures: LeagueFixture[]; fixture: LeagueFixture; group: GameweekGroup; onOpen: (fixture: LeagueFixture) => void; positions: Map<string, number>; progress?: ActiveFixtureProgress }) {
   const isUpcoming = group.state === 'not-started';
   return (
-    <button aria-label={`${fixtureActionLabel(fixture)} for ${fixtureParticipantName(fixture.homeTeam)} versus ${fixtureParticipantName(fixture.awayTeam)}`} className={`league-fixture-row league-gameweek-fixture league-gameweek-fixture--spotlight league-gameweek-fixture--${group.state}`} onClick={() => onOpen(fixture)} type="button">
+    <button aria-label={fixtureButtonLabel(fixture)} className={`league-fixture-row league-gameweek-fixture league-gameweek-fixture--spotlight league-gameweek-fixture--${group.state}`} onClick={() => onOpen(fixture)} type="button">
       <div className="league-gameweek-fixture__teams">
         <GameweekTeam team={fixture.homeTeam} align="home" chipNames={chipNamesForTeam(fixture, fixture.homeTeam, group.state)} position={positions.get(fixture.homeTeam.id)} progress={progress?.home} />
         <div className="league-gameweek-fixture__centre">
@@ -1277,7 +1284,7 @@ function GameweekSpotlightFixture({ allFixtures, fixture, group, onOpen, positio
 function GameweekFixtureRow({ allFixtures, fixture, group, onOpen, positions, progress }: { allFixtures: LeagueFixture[]; fixture: LeagueFixture; group: GameweekGroup; onOpen: (fixture: LeagueFixture) => void; positions: Map<string, number>; progress?: ActiveFixtureProgress }) {
   const isUpcoming = group.state === 'not-started';
   return (
-    <button aria-label={`${fixtureActionLabel(fixture)} for ${fixtureParticipantName(fixture.homeTeam)} versus ${fixtureParticipantName(fixture.awayTeam)}`} className={`league-fixture-row league-gameweek-fixture-row league-gameweek-fixture-row--${group.state}`} onClick={() => onOpen(fixture)} type="button">
+    <button aria-label={fixtureButtonLabel(fixture)} className={`league-fixture-row league-gameweek-fixture-row league-gameweek-fixture-row--${group.state}`} onClick={() => onOpen(fixture)} type="button">
       <GameweekTeam team={fixture.homeTeam} align="home" chipNames={chipNamesForTeam(fixture, fixture.homeTeam, group.state)} position={positions.get(fixture.homeTeam.id)} progress={progress?.home} />
       <div className="league-gameweek-fixture-row__centre">
         {isUpcoming ? <FormRowSummary allFixtures={allFixtures} awayTeam={fixture.awayTeam} homeTeam={fixture.homeTeam} targetGameweek={group.gameweek.number} /> : <FixtureScoreDisplay fixture={fixture} compact />}

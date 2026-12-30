@@ -148,3 +148,6 @@
 .draft-workspace__loading { display: grid; gap: 0.75rem; }
 .draft-workspace__loading > span { background: var(--secondary); border: 1px solid var(--border); border-radius: var(--radius); height: 4.5rem; }
 .draft-workspace__loading > span:last-child { height: 20rem; }
+
+/* Clears the sticky desktop shell header. */
+@media (min-width: 901px) { .draft-workspace__turn { top: 4rem; } }

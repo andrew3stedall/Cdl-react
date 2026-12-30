@@ -485,9 +485,6 @@
 }
 
 .squad-page__attention a {
-  color: var(--squad-accent-text);
-  font-size: 0.72rem;
-  font-weight: 800;
   text-decoration: none;
 }
 
@@ -2917,3 +2914,5 @@
   .squad-page__matchweek > .squad-page__matchweek-controls:first-child,
   .squad-page__matchweek > [hidden] + .squad-page__matchweek-controls { grid-column: 1 / -1; }
 }
+
+.squad-page__pitch--loading::before { display: none; }

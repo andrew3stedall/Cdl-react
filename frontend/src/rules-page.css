@@ -23,3 +23,5 @@
 .rules-page__section[open] summary svg { transform: rotate(180deg); }
 .rules-page__filters label { font-size: .8125rem; font-weight: 600; }
 .rules-page__filters input { min-height: 2.75rem; }
+
+.rules-page__filters select { min-height: 2.75rem; }

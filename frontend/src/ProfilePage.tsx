@@ -18,6 +18,7 @@ import {
   LampDesk,
   UserRound,
   X,
+  LogOut,
 } from 'lucide-react';
 
 import { Button } from './components/ui/button';
@@ -75,10 +76,11 @@ import './profile-page.css';
 interface ProfilePageProps {
   currentPath: string;
   onNavigate: (href: string) => void;
+  onSignOut?: () => void;
   session: SessionState;
 }
 
-export function ProfilePage({ currentPath, onNavigate, session }: ProfilePageProps) {
+export function ProfilePage({ currentPath, onNavigate, onSignOut, session }: ProfilePageProps) {
   const {
     attackDirection,
     fdrDisplayMode,
@@ -490,6 +492,7 @@ export function ProfilePage({ currentPath, onNavigate, session }: ProfilePagePro
             value={attackDirection === 'up' ? 'Attack upwards' : 'Attack downwards'}
           />
         </ProfileSettingsGroup>
+        {onSignOut ? <Button className="profile-sign-out" onClick={onSignOut} type="button" variant="secondary"><LogOut aria-hidden="true" size={17} />Sign out</Button> : null}
       </div>
     </main>
   );

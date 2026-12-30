@@ -500,7 +500,8 @@ describe('AppShell integration', () => {
     expect(container.textContent).not.toContain('Navigate a ball with your phone');
     expect(container.textContent).toContain('Test Manager');
     expect(container.querySelector('.profile-page')?.textContent).not.toContain('Refresh data');
-    expect(container.querySelector('.profile-page')?.textContent).not.toContain('Sign out');
+    // Shown by CSS only where the shell header is hidden.
+    expect(container.querySelector('.profile-page .profile-sign-out')?.textContent).toBe('Sign out');
     expect(container.querySelector('.profile-page')?.textContent).not.toContain('Account ID');
     expect(container.querySelector('.profile-page')?.textContent).not.toContain('Role');
     expect(container.textContent).not.toContain('Shake to open');

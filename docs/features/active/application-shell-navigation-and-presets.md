@@ -117,4 +117,8 @@ The obsolete Squad and League hero selectors and their mobile overrides have bee
 - `/rules` highlights League and `/analytics` highlights Desk in the primary navigation.
 - Pages own their `<main>` landmark and the skip link targets `#main-content`.
 - Position, result and link text use contrast-checked text tokens derived from the configured palettes; palettes stay user-configurable.
+- Failed page reads use the shared `StatusCard` with Retry.
+- `Sign out` appears at the end of Profile at 900px and below, where the shell header is hidden.
+- The focus ring and FDR text use contrast-checked tokens (`--ring`, `--cdl-fdr-text-1` to `-5`).
+- `TableHead` sets `aria-sort` from the `SortableTableHead` it contains.
 - Reference apps are recorded in `docs/research/ux-references.md`; annotated before/after images are in `docs/research/ux-council/`.

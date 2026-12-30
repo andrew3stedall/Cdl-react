@@ -589,11 +589,11 @@
   font-size: 0.6875rem;
 }
 
-.market-page__fixture small.fdr-band-1 { color: var(--cdl-fdr-1); }
-.market-page__fixture small.fdr-band-2 { color: var(--cdl-fdr-2); }
-.market-page__fixture small.fdr-band-3 { color: var(--cdl-fdr-3); }
-.market-page__fixture small.fdr-band-4 { color: var(--cdl-fdr-4); }
-.market-page__fixture small.fdr-band-5 { color: var(--cdl-fdr-5); }
+.market-page__fixture small.fdr-band-1 { color: var(--cdl-fdr-text-1, var(--cdl-fdr-1)); }
+.market-page__fixture small.fdr-band-2 { color: var(--cdl-fdr-text-2, var(--cdl-fdr-2)); }
+.market-page__fixture small.fdr-band-3 { color: var(--cdl-fdr-text-3, var(--cdl-fdr-3)); }
+.market-page__fixture small.fdr-band-4 { color: var(--cdl-fdr-text-4, var(--cdl-fdr-4)); }
+.market-page__fixture small.fdr-band-5 { color: var(--cdl-fdr-text-5, var(--cdl-fdr-5)); }
 
 [data-fdr-display-mode='fill'] .market-page__fixture small.fdr-band-1,
 [data-fdr-display-mode='fill'] .market-page__fixture small.fdr-band-2,
@@ -1545,9 +1545,10 @@
   gap: 0.75rem;
   justify-content: space-between;
   padding: 0.5rem 0.5rem 0.5rem 0.85rem;
-  position: sticky;
-  z-index: 3;
 }
+
+/* Only follows the scroll when there is something to save. */
+.market-page__draw-savebar.is-sticky { position: sticky; z-index: 3; }
 
 .market-page__draw-savebar > span { color: var(--market-muted); font-size: 0.8125rem; font-weight: 650; }
 
@@ -1555,3 +1556,6 @@
 @media (max-width: 700px) {
   .market-page__scouting-carousel .ui-carousel__button { display: none; }
 }
+
+.market-page__activity-row,
+.market-page__trade-row { background: var(--card); }

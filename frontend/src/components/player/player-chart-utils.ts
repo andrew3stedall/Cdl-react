@@ -25,7 +25,7 @@ export function fdrStyleFor(value: number | null, displayMode: 'font' | 'fill'):
       color: `var(--cdl-fdr-fill-foreground-${fdr})`,
     };
   }
-  return { color: `var(--cdl-fdr-${fdr})` };
+  return { color: `var(--cdl-fdr-text-${fdr}, var(--cdl-fdr-${fdr}))` };
 }
 
 export function formatNullableNumber(value: number | null | undefined): string {

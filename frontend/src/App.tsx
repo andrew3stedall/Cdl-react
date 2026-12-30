@@ -628,7 +628,7 @@ function AppRouteContent({
     );
 
     if (path.startsWith('/account') || path.startsWith('/profile')) {
-      routeContent = <Suspense fallback={<LazyRouteLoading label="Loading profile" />}><ProfilePage currentPath={path} onNavigate={onNavigate} session={activeSession} /></Suspense>;
+      routeContent = <Suspense fallback={<LazyRouteLoading label="Loading profile" />}><ProfilePage currentPath={path} onNavigate={onNavigate} onSignOut={onSignOut} session={activeSession} /></Suspense>;
     }
 
     if (path === '/account/result-colours' || path === '/profile/result-colours') {

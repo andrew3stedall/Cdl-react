@@ -91,4 +91,7 @@ The implemented API routes are `GET /live-draft`, `GET /live-draft/teams`, `POST
 ## Pick confirmation and queue edits
 
 - `Pick` opens an inline `Confirm pick` / `Cancel` step before the pick is submitted.
+- `Auto-pick` has the same step; it is dropped when the room moves to another pick.
+- A failed pick keeps the confirmation open and shows the error on that player.
+- A failed first load shows an error with Retry, not the "no draft room" message.
 - Local queue edits are kept across room polling until they are saved. `Save queue` appears only while there are unsaved edits.

@@ -399,3 +399,6 @@
 
 .login-input-shell:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
 [data-theme-mode='dark'] .login-provider-button-apple { background: #fff; border-color: #fff; color: #000; }
+
+.login-password-toggle { min-height: 2.75rem; min-width: 2.75rem; }
+.login-retry { min-height: 2.75rem; }

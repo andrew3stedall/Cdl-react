@@ -40,6 +40,15 @@ tools. Never review from code alone. Cover each screen in scope in light and
 dark mode, at phone (390px) and desktop (1440px) widths, plus the same views
 of the reference apps. Keep the round-1 screenshots as the "before" set.
 
+## Validation and CI
+
+Run relevant checks locally once before the first review round and once after
+the final round of fixes. Keep review-round changes local: do not push commits,
+create or update a PR, or manually trigger CI between rounds. After the council
+rounds are complete, push the final state and create or update the PR once so
+the normal CI checks run once. If those checks fail, fix the cause and rerun
+only the checks needed to validate the fix.
+
 ## Scoring
 
 Each reviewer scores this app and each reference app from 1-10, to one

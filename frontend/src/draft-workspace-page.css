@@ -127,3 +127,19 @@
 
 .draft-workspace__clock--urgent { color: var(--destructive); }
 .draft-workspace__player-list { max-height: none; overflow: visible; }
+
+.draft-workspace__panels { display: none; }
+.draft-workspace__positions { display: flex; gap: 0.35rem; margin-bottom: 0.75rem; }
+.draft-workspace__positions .ui-button { flex: 1 1 0; min-width: 0; padding-inline: 0.25rem; }
+.draft-workspace__positions .ui-button[aria-pressed='true'] { background: color-mix(in srgb, var(--primary) 14%, var(--card)); border-color: var(--primary); color: var(--theme-primary-text, var(--primary)); }
+.draft-workspace__pick { border-color: var(--primary); color: var(--theme-primary-text, var(--primary)); }
+.draft-workspace__position--gkp { color: var(--cdl-position-gkp-text, inherit); }
+.draft-workspace__position--def { color: var(--cdl-position-def-text, inherit); }
+.draft-workspace__position--mid { color: var(--cdl-position-mid-text, inherit); }
+.draft-workspace__position--fwd { color: var(--cdl-position-fwd-text, inherit); }
+
+@media (max-width: 760px) {
+  .draft-workspace__panels { display: flex; }
+  .draft-workspace__grid[data-panel='players'] > .draft-workspace__board,
+  .draft-workspace__grid[data-panel='board'] > .draft-workspace__pool { display: none; }
+}

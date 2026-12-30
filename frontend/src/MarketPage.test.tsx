@@ -474,8 +474,11 @@ describe('MarketPage', () => {
     const { container } = await renderPage('/scouting/trades');
     const accept = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Accept') as HTMLButtonElement;
     expect(accept).toBeDefined();
+    await act(async () => { accept.click(); });
+    expect(container.textContent).not.toContain('Awaiting commissioner approval');
+    const confirm = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Confirm trade') as HTMLButtonElement;
     await act(async () => {
-      accept.click();
+      confirm.click();
       await Promise.resolve();
       await Promise.resolve();
     });

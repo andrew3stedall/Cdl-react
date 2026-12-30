@@ -149,3 +149,9 @@
   .cdl-page-hero__view-toggle button { font-size: 0.62rem; letter-spacing: -0.01em; }
   .cdl-page-hero__view-toggle:has(button:nth-child(5)) button { padding-inline: 0.16rem; }
 }
+
+/* When text is enlarged the title wraps before the view controls overflow. */
+@media (max-width: 520px) {
+  .cdl-page-hero__brand-lockup { flex: 0 1000 auto; min-width: min-content; }
+  .shell-main .cdl-page-hero h1 { min-width: min-content; overflow-wrap: break-word; }
+}

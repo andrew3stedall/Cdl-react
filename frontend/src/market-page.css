@@ -328,7 +328,7 @@
   background: var(--market-surface);
   border-bottom: 1px solid var(--border);
   color: var(--market-muted);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0;
   padding: 0.34rem 0.52rem;
@@ -422,7 +422,7 @@
 
 @media (max-width: 560px) {
   .market-page .player-card__opponents {
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
   }
 }
 
@@ -516,7 +516,7 @@
 }
 
 .market-page__metric span {
-  font-size: 0.67rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -536,7 +536,7 @@
 .market-page__expected {
   color: var(--market-muted);
   display: inline-flex;
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   gap: 0.2rem;
   white-space: nowrap;
 }
@@ -586,7 +586,7 @@
 }
 
 .market-page__fixture small {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .market-page__fixture small.fdr-band-1 { color: var(--cdl-fdr-1); }
@@ -616,7 +616,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   display: inline-flex;
-  font-size: 0.67rem;
+  font-size: 0.6875rem;
   font-weight: 750;
   gap: 0.25rem;
   justify-content: center;
@@ -899,7 +899,7 @@
   text-align: left;
 }
 
-.market-page__history th { color: var(--market-muted); font-size: 0.66rem; text-transform: uppercase; }
+.market-page__history th { color: var(--market-muted); font-size: 0.6875rem; text-transform: uppercase; }
 
 .market-page__drawer-actions {
   background: var(--card);
@@ -1029,7 +1029,7 @@
 .market-page__trade-picker-results button { align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); color: var(--foreground); display: flex; gap: .4rem; justify-content: space-between; min-width: 0; padding: .45rem .55rem; text-align: left; }
 .market-page__trade-picker-results button > span:first-child { display: grid; min-width: 0; }
 .market-page__trade-picker-results strong { font-size: .76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.market-page__trade-picker-results small { color: var(--market-muted); font-size: .68rem; }
+.market-page__trade-picker-results small { color: var(--market-muted); font-size: 0.6875rem; }
 .market-page__trade-picker-results button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .market-page__trade-picker-results p { color: var(--market-muted); font-size: .76rem; grid-column: 1 / -1; margin: .25rem; }
 .market-page__trade-add { color: var(--primary); font-size: 1.15rem; font-weight: 700; }
@@ -1050,7 +1050,7 @@
 .market-page__trade-selection-content { display: grid; gap: .75rem; padding: .8rem; }
 .market-page__selected-strip { min-width: 0; }
 .market-page__selected-strip h3 { font-size: .95rem; margin: 0 0 .5rem; }
-.market-page__direction-label { border-radius: 999px; display: inline-block; font-size: .68rem; font-weight: 750; line-height: 1.35; padding: .18rem .5rem; white-space: nowrap; }
+.market-page__direction-label { border-radius: 999px; display: inline-block; font-size: 0.6875rem; font-weight: 750; line-height: 1.35; padding: .18rem .5rem; white-space: nowrap; }
 .market-page__direction-label--out { background: color-mix(in srgb, var(--destructive) 15%, var(--card)); color: var(--destructive); }
 .market-page__direction-label--in { background: color-mix(in srgb, var(--primary) 17%, var(--card)); color: var(--primary); }
 .market-page__selected-carousel { --market-trade-slide-width: 25%; min-width: 0; }
@@ -1313,7 +1313,7 @@
 }
 
 .market-page__scouting-availability-chance {
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   font-weight: 900;
   line-height: 1;
 }
@@ -1356,7 +1356,7 @@
 }
 
 .market-page__scouting-player .player-card__opponents {
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
 }
 
 .market-page__scouting-player .player-card__form {
@@ -1379,7 +1379,7 @@
 .market-page__scouting-points small,
 .market-page__scouting-empty {
   color: var(--market-muted);
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
 }
 
 .market-page__scouting-empty {
@@ -1520,3 +1520,13 @@
 .market-page__scouting-team-header { margin-bottom: 0.45rem; }
 
 .market-page__trade-picker:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.market-page__scouting-loading { align-content: start; background: transparent; border: 0; display: grid; gap: 0.75rem; padding: 0; }
+.market-page__scouting-skeleton { background: var(--secondary); border: 1px solid var(--border); border-radius: var(--radius); height: 7rem; }
+.market-page__trade-terms { display: grid; gap: 0.25rem; margin: 0.2rem 0; }
+.market-page__trade-terms > div { align-items: baseline; display: grid; gap: 0.6rem; grid-template-columns: 2.5rem minmax(0, 1fr); }
+.market-page__trade-terms dt { color: var(--muted-foreground); font-size: 0.75rem; font-weight: 700; }
+.market-page__trade-terms dd { font-size: 0.9375rem; font-weight: 700; margin: 0; }
+.market-page__scouting-loading { grid-template-columns: minmax(0, 1fr); justify-content: stretch; justify-items: stretch; place-items: stretch; }
+.market-page__scouting-skeleton { display: block; width: 100%; }
+.market-page__trade-row > div > span { font-size: 0.8125rem; }

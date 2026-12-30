@@ -121,18 +121,17 @@ function CombinedChartColumn({
     : `player-profile__combined-bar--form-colour-${pointsColour}`;
 
   return (
-    <div className="player-profile__combined-chart-column" style={style}>
+    <div className="player-profile__combined-chart-column" onClick={fixture ? () => onFixtureClick?.(fixture, index) : undefined} style={style}>
       <div className="player-profile__combined-positive">
         <span className={`player-profile__chart-value${fixture?.fantasyPoints === null || !fixture ? ' is-empty' : ''}`}>
           {formatNullableNumber(fixture?.fantasyPoints)}
         </span>
         <div className="player-profile__combined-track player-profile__combined-track--positive">
           {fixture ? <button
-              aria-label={`View ${formatOpponentLabel(fixture.opponentShortName, fixture.isHome)} form details: ${formatNullableNumber(fixture.fantasyPoints)} points`}
+              aria-label={`View ${formatOpponentLabel(fixture.opponentShortName, fixture.isHome)} form details: ${formatNullableNumber(fixture.fantasyPoints)} points, ${formatNullableNumber(fixture.minutesPlayed)} minutes`}
               className={`player-profile__combined-bar ${pointsClass}${fixture.fantasyPoints !== null && fixture.fantasyPoints < 0 ? ' player-profile__combined-bar--negative-points' : ''}`}
               data-points-sign={fixture.fantasyPoints === null ? 'unknown' : fixture.fantasyPoints < 0 ? 'negative' : fixture.fantasyPoints === 0 ? 'zero' : 'positive'}
               data-form-colour={pointsColour}
-              onClick={() => onFixtureClick?.(fixture, index)}
               style={{ '--bar-height': `${pointsHeight}%` } as CSSProperties}
               type="button"
             >
@@ -146,13 +145,7 @@ function CombinedChartColumn({
       <div className="player-profile__combined-negative">
         <div className="player-profile__combined-track player-profile__combined-track--negative">
           <div aria-hidden="true" className="player-profile__combined-threshold-line" />
-          {fixture ? <button
-              aria-label={`View ${formatOpponentLabel(fixture.opponentShortName, fixture.isHome)} minutes details: ${formatNullableNumber(fixture.minutesPlayed)} minutes`}
-              className="player-profile__combined-bar player-profile__combined-bar--minutes"
-              onClick={() => onFixtureClick?.(fixture, index)}
-              style={{ '--bar-height': `${minutesHeight}%` } as CSSProperties}
-              type="button"
-            /> : <span aria-hidden="true" className="player-profile__combined-bar player-profile__combined-bar--empty player-profile__combined-bar--minutes" style={{ '--bar-height': `${minutesHeight}%` } as CSSProperties} />}
+          {fixture ? <span aria-hidden="true" className="player-profile__combined-bar player-profile__combined-bar--minutes" style={{ '--bar-height': `${minutesHeight}%` } as CSSProperties} /> : <span aria-hidden="true" className="player-profile__combined-bar player-profile__combined-bar--empty player-profile__combined-bar--minutes" style={{ '--bar-height': `${minutesHeight}%` } as CSSProperties} />}
         </div>
         <span className={`player-profile__chart-value${fixture?.minutesPlayed === null || !fixture ? ' is-empty' : ''}`}>
           {formatNullableNumber(fixture?.minutesPlayed)}

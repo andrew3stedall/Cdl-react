@@ -43,7 +43,8 @@ describe('CombinedFormMinutesChart', () => {
     expect(pointsBar?.classList).toContain('player-profile__combined-bar--negative-points');
     expect(pointsBar?.getAttribute('style')).toContain('--bar-height: 0%');
     expect(pointsBar?.getAttribute('aria-label')).toContain('-2 points');
-    expect(container.querySelector('.player-profile__combined-negative button')?.getAttribute('aria-label')).toContain('90 minutes');
+    expect(pointsBar?.getAttribute('aria-label')).toContain('90 minutes');
+    expect(container.querySelectorAll('.player-profile__combined-chart-column button')).toHaveLength(1);
   });
 
   test('renders five fixture slots for the compact player-card chart window', () => {

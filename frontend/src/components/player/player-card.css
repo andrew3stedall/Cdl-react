@@ -425,7 +425,7 @@
 
 .player-card--row .player-card__opponent { flex: 0 1 auto; text-align: left; }
 .player-card--row .player-card__opponent + .player-card__opponent { margin-left: 0.3rem; }
-.player-card--row .player-card__role { font-size: 0.6rem; height: 1.05rem; left: -0.15rem; min-width: 1.05rem; right: auto; top: 1.3rem; }
+.player-card--row .player-card__role { font-size: 0.6875rem; height: 1.05rem; left: -0.15rem; min-width: 1.05rem; right: auto; top: 1.3rem; }
 .player-card--row .player-card__availability { left: -0.1rem; }
 
 @media (max-width: 560px) {
@@ -435,8 +435,8 @@
 }
 
 .player-card__role,
-.player-card__availability { font-size: 0.6rem; height: 1.05rem; min-width: 1.05rem; }
-.player-card__role--vice { font-size: 0.55rem; }
+.player-card__availability { font-size: 0.6875rem; height: 1.05rem; min-width: 1.05rem; }
+.player-card__role--vice { font-size: 0.6875rem; }
 .player-card__availability { color: var(--foreground); }
 .player-card__availability--critical,
 .player-card__availability--critical.squad-page__availability-flag { background: var(--destructive); border-color: var(--destructive); color: var(--destructive-foreground); }

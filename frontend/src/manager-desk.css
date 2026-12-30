@@ -252,7 +252,7 @@
   color: var(--theme-primary-text, var(--primary));
   display: inline-flex;
   flex: 0 0 auto;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   height: 2rem;
   justify-content: center;
@@ -324,7 +324,7 @@
   color: var(--theme-primary-text, var(--primary));
   display: inline-flex;
   flex: 0 0 auto;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   height: 2.25rem;
   justify-content: center;
@@ -1215,7 +1215,7 @@
 
 .manager-desk__fixture-form-heading {
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }

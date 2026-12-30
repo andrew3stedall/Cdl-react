@@ -52,7 +52,7 @@
   align-items: center;
   color: var(--team-accent);
   display: inline-flex;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 750;
   gap: 0.45rem;
   letter-spacing: 0.16em;
@@ -168,7 +168,7 @@
 
 .league-team-showcase__mini-crest .team-crest { height: 100%; width: 100%; }
 .league-team-showcase__team > span:nth-child(2) { font-size: 0.84rem; font-weight: 650; line-height: 1.2; }
-.league-team-showcase__team small { color: var(--muted-foreground, #708090); font-size: 0.68rem; grid-column: 2 / 4; }
+.league-team-showcase__team small { color: var(--muted-foreground, #708090); font-size: 0.6875rem; grid-column: 2 / 4; }
 
 .webgl-team-crest { height: 100%; position: relative; width: 100%; }
 .webgl-team-crest__canvas,

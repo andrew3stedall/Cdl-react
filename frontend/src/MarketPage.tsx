@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 
+import { StatusCard } from './components/ui/status-card';
 import { Button } from './components/ui/button';
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from './components/ui/table';
 import { SortableTableHead, useSortedRows } from './components/ui/sortable-table';
@@ -96,6 +97,7 @@ interface TradeView {
   requiredApproverRole?: string | null;
   executedAt?: string | null;
   assetNames: string[];
+  assets: Array<{ name: string; fromTeamId: string | null }>;
 }
 
 
@@ -114,7 +116,7 @@ interface ApiTrade {
   approval_status?: string | null;
   required_approver_role?: string | null;
   executed_at?: string | null;
-  assets?: Array<{ player?: { display_name?: string | null } | null }>;
+  assets?: Array<{ player?: { display_name?: string | null } | null; from_team?: { id?: string | null } | null }>;
 }
 
 interface ApiSummary {
@@ -598,11 +600,7 @@ export function MarketPage({ currentPath, onNavigate, preset, session }: MarketP
       />
 
       {mode !== 'scouting' && error ? (
-        <div className="market-page__error" role="alert">
-          <CircleAlert aria-hidden="true" size={18} />
-          <span>{error}</span>
-          <Button disabled={loading} onClick={() => setRefreshKey((key) => key + 1)} type="button" variant="secondary">{loading ? 'Retrying…' : 'Retry'}</Button>
-        </div>
+        <StatusCard className="market-page__error" onRetry={() => setRefreshKey((key) => key + 1)} retrying={loading} title={error} />
       ) : null}
       {mode !== 'scouting' && notice && !error ? <p className="market-page__status" role="status">{notice}</p> : null}
 
@@ -843,8 +841,8 @@ function ScoutingPanel({ failed, loading, managerTeam, onOpenPlayer, onRetry, pl
     return Array.from(groups.values()).sort((left, right) => left.name.localeCompare(right.name));
   }, [players]);
 
-  if (loading && players.length === 0) return <div aria-label="Loading scouting players" className="market-page__scouting-loading" role="status">Loading players…</div>;
-  if (failed && players.length === 0) return <div className="market-page__empty" role="alert"><CircleAlert aria-hidden="true" size={22} /><strong>Scouting data is unavailable</strong><Button onClick={onRetry} type="button" variant="secondary">Retry</Button></div>;
+  if (loading && players.length === 0) return <div aria-label="Loading scouting players" className="market-page__scouting-loading" role="status"><span className="sr-only">Loading players…</span>{Array.from({ length: 4 }, (_, index) => <span aria-hidden="true" className="market-page__scouting-skeleton" key={index} />)}</div>;
+  if (failed && players.length === 0) return <StatusCard onRetry={onRetry} title="Scouting data is unavailable" />;
 
   if (players.length === 0) return <div className="market-page__empty"><Binoculars aria-hidden="true" size={22} /><strong>No players are available</strong></div>;
 
@@ -1111,7 +1109,17 @@ function InterestsPanel({ failed, interests, loading, managerTeam, onBrowse, onO
   );
 }
 
+function TradeSummary({ managerTeamId, trade }: { managerTeamId: string; trade: TradeView }) {
+  const involved = trade.offeredById === managerTeamId || trade.offeredToId === managerTeamId;
+  const directed = involved && trade.assets.length > 0 && trade.assets.every((asset) => asset.fromTeamId);
+  const other = trade.offeredById === managerTeamId ? trade.offeredTo : trade.offeredBy;
+  if (!directed) return <><strong>{trade.assetNames.length > 0 ? trade.assetNames.join(' ↔ ') : 'Player trade proposal'}</strong><span>{trade.offeredBy ?? 'Another manager'} → {trade.offeredTo ?? 'Your team'}</span></>;
+  const names = (outgoing: boolean) => trade.assets.filter((asset) => (asset.fromTeamId === managerTeamId) === outgoing).map((asset) => asset.name).join(', ') || '—';
+  return <><span>{trade.offeredById === managerTeamId ? 'To' : 'From'} {other ?? 'another manager'}</span><dl className="market-page__trade-terms"><div><dt>Get</dt><dd>{names(false)}</dd></div><div><dt>Give</dt><dd>{names(true)}</dd></div></dl></>;
+}
+
 function TradesPanel({ approvalFailed, approvalLoading, approvalNotice, approvalTrades, approverRoles, canReviewTrades, failed, loading, managerTeam, onApprovalRetry, onBrowse, onDecideApproval, onRetry, onUpdateTrade, pendingTradeAction, trades }: { approvalFailed: boolean; approvalLoading: boolean; approvalNotice: string; approvalTrades: TradeView[]; approverRoles: string[]; canReviewTrades: boolean; failed: boolean; loading: boolean; managerTeam: SquadApiTeam; onApprovalRetry: () => void; onBrowse: () => void; onDecideApproval: (trade: TradeView, decision: 'approved' | 'rejected') => Promise<void>; onRetry: () => void; onUpdateTrade: (trade: TradeView, status: 'accepted' | 'rejected' | 'cancelled') => Promise<void>; pendingTradeAction: string | null; trades: TradeView[] }) {
+  const [confirmingTradeId, setConfirmingTradeId] = useState<string | null>(null);
   const eligibleApprovals = approvalTrades.filter((trade) => approverRoles.includes('admin')
     || (trade.requiredApproverRole === 'vice_commissioner' ? approverRoles.includes('vice_commissioner') : approverRoles.includes('commissioner')));
   return <div className="market-page__trade-workspace">
@@ -1125,7 +1133,7 @@ function TradesPanel({ approvalFailed, approvalLoading, approvalNotice, approval
         const sender = trade.offeredById === managerTeam.id;
         const pending = pendingTradeAction === trade.id;
         const terminal = ['rejected', 'cancelled', 'executed'].includes(trade.status);
-        return <article className="market-page__trade-row" key={trade.id}><span className="market-page__trade-icon"><ArrowRightLeft aria-hidden="true" size={18} /></span><div><strong>{trade.assetNames.length > 0 ? trade.assetNames.join(' ↔ ') : 'Player trade proposal'}</strong><span>{trade.offeredBy ?? 'Another manager'} → {trade.offeredTo ?? 'Your team'}</span><StatusBadge status={trade.status} />{trade.status === 'accepted' && trade.approvalStatus !== 'approved' ? <span>Awaiting commissioner approval</span> : null}{!terminal && trade.status === 'proposed' && recipient ? <div className="market-page__trade-actions"><Button disabled={pending} onClick={() => void onUpdateTrade(trade, 'accepted')} type="button">{pending ? 'Saving…' : 'Accept'}</Button><Button disabled={pending} onClick={() => void onUpdateTrade(trade, 'rejected')} type="button" variant="secondary">Reject</Button></div> : null}{!terminal && trade.status === 'proposed' && sender ? <Button disabled={pending} onClick={() => void onUpdateTrade(trade, 'cancelled')} type="button" variant="secondary">{pending ? 'Cancelling…' : 'Cancel proposal'}</Button> : null}</div></article>;
+        return <article className="market-page__trade-row" key={trade.id}><span className="market-page__trade-icon"><ArrowRightLeft aria-hidden="true" size={18} /></span><div><TradeSummary managerTeamId={managerTeam.id} trade={trade} /><StatusBadge status={trade.status} />{trade.status === 'accepted' && trade.approvalStatus !== 'approved' ? <span>Awaiting commissioner approval</span> : null}{!terminal && trade.status === 'proposed' && recipient ? <div className="market-page__trade-actions">{confirmingTradeId === trade.id ? <><Button autoFocus disabled={pending} onClick={() => void onUpdateTrade(trade, 'accepted')} type="button">{pending ? 'Saving…' : 'Confirm trade'}</Button><Button disabled={pending} onClick={() => setConfirmingTradeId(null)} type="button" variant="ghost">Cancel</Button></> : <><Button disabled={pending} onClick={() => setConfirmingTradeId(trade.id)} type="button">Accept</Button><Button disabled={pending} onClick={() => void onUpdateTrade(trade, 'rejected')} type="button" variant="secondary">Reject</Button></>}</div> : null}{!terminal && trade.status === 'proposed' && sender ? <Button disabled={pending} onClick={() => void onUpdateTrade(trade, 'cancelled')} type="button" variant="secondary">{pending ? 'Cancelling…' : 'Cancel proposal'}</Button> : null}</div></article>;
       })}</div> : null}
     </section>
     {canReviewTrades ? <section aria-label="Trade approvals" className="market-page__activity-panel">
@@ -1610,7 +1618,7 @@ function mapInterest(interest: ApiInterest): InterestView {
 }
 
 function mapTrade(trade: ApiTrade): TradeView {
-  return { id: trade.id, status: trade.status, offeredById: trade.offered_by?.id ?? null, offeredToId: trade.offered_to?.id ?? null, offeredBy: trade.offered_by?.name ?? null, offeredTo: trade.offered_to?.name ?? null, approvalStatus: trade.approval_status ?? null, requiredApproverRole: trade.required_approver_role ?? null, executedAt: trade.executed_at ?? null, assetNames: (trade.assets ?? []).map((asset) => asset.player?.display_name ?? '').filter(Boolean) };
+  return { id: trade.id, status: trade.status, offeredById: trade.offered_by?.id ?? null, offeredToId: trade.offered_to?.id ?? null, offeredBy: trade.offered_by?.name ?? null, offeredTo: trade.offered_to?.name ?? null, approvalStatus: trade.approval_status ?? null, requiredApproverRole: trade.required_approver_role ?? null, executedAt: trade.executed_at ?? null, assetNames: (trade.assets ?? []).map((asset) => asset.player?.display_name ?? '').filter(Boolean), assets: (trade.assets ?? []).map((asset) => ({ name: asset.player?.display_name ?? 'Player', fromTeamId: asset.from_team?.id ?? null })) };
 }
 
 function effectiveStatus(player: MarketPlayer, interestedPlayerIds: Set<string>, managerTeam: SquadApiTeam): MarketPlayer['status'] {

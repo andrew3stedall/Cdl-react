@@ -50,6 +50,13 @@ async function request<T>(base: string, path: string, init?: RequestInit): Promi
   return response.json() as Promise<T>;
 }
 
+const POSITION_FILTERS = ['All', 'GKP', 'DEF', 'MID', 'FWD'];
+
+function normalisePosition(position: string): string {
+  const value = position.trim().toUpperCase();
+  return value === 'GK' ? 'GKP' : value;
+}
+
 export function DraftWorkspacePage({ preset, teamId = null, canCommission = false, onNavigate, apiBase = '/api' }: DraftWorkspacePageProps) {
   const [room, setRoom] = useState<DraftRoom | null>(null);
   const [draftAvailability, setDraftAvailability] = useState<DraftAvailability | null>(null);
@@ -63,6 +70,8 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
   const queueDirtyRef = useRef(false);
   const [confirmingPlayerId, setConfirmingPlayerId] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
+  const [positionFilter, setPositionFilter] = useState('All');
+  const [mobilePanel, setMobilePanel] = useState<'players' | 'board'>('players');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [correctionPick, setCorrectionPick] = useState<number | null>(null);
@@ -154,8 +163,9 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
   const filteredPlayers = useMemo(() => {
     const needle = filter.trim().toLowerCase();
     return (room?.available_players ?? []).filter((player) =>
-      !needle || `${player.name} ${player.position}`.toLowerCase().includes(needle));
-  }, [filter, room?.available_players]);
+      (positionFilter === 'All' || normalisePosition(player.position) === positionFilter)
+      && (!needle || `${player.name} ${player.position}`.toLowerCase().includes(needle)));
+  }, [filter, positionFilter, room?.available_players]);
 
   const reorder = (index: number, direction: -1 | 1) => {
     setManualOrder((current) => {
@@ -254,10 +264,18 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
           </div>}
         </section>
 
-        <div className="draft-workspace__grid">
+        <div aria-label="Draft view" className="draft-workspace__panels cdl-tabs" role="group">
+          <Button aria-pressed={mobilePanel === 'players'} onClick={() => setMobilePanel('players')} variant="secondary">Players</Button>
+          <Button aria-pressed={mobilePanel === 'board'} onClick={() => setMobilePanel('board')} variant="secondary">Draft board · {room.picks.length}</Button>
+        </div>
+
+        <div className="draft-workspace__grid" data-panel={mobilePanel}>
           <section className="draft-workspace__pool">
             <div className="draft-workspace__section-title"><h2>Available players</h2><span>{filteredPlayers.length}</span></div>
             <label className="draft-workspace__search"><span className="sr-only">Find a player</span><input placeholder="Search players" type="search" value={filter} onChange={(event) => setFilter(event.target.value)} /></label>
+            <div aria-label="Position" className="draft-workspace__positions" role="group">
+              {POSITION_FILTERS.map((position) => <Button aria-pressed={positionFilter === position} key={position} onClick={() => setPositionFilter(position)} variant="secondary">{position}</Button>)}
+            </div>
             {activeTeamId && <div className="draft-workspace__queue">
               <span role="status">{queueDirty ? 'Unsaved queue' : 'Queue saved'} · {queue.length}</span>
               {queueDirty && <Button disabled={busy} onClick={() => void run('/queue', { player_ids: queue }, 'PUT', () => markQueueDirty(false))}>Save queue</Button>}
@@ -267,7 +285,7 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
               {filteredPlayers.slice(0, 300).map((player) => {
                 const isOnClock = room.status === 'active' && (room.current_team_id === activeTeamId || commissionerAllowed);
                 return <article key={player.id} className="draft-workspace__player">
-                  <div><strong>{player.name}</strong><span>{player.position} · {player.cost == null ? 'Cost unavailable' : `£${(player.cost / 10).toFixed(1)}m`}</span></div>
+                  <div><strong>{player.name}</strong><span><b className={`draft-workspace__position draft-workspace__position--${normalisePosition(player.position).toLowerCase()}`}>{player.position}</b> · {player.cost == null ? 'Cost unavailable' : `£${(player.cost / 10).toFixed(1)}m`}</span></div>
                   <div className="draft-workspace__player-actions">
                     <Button variant="secondary" aria-pressed={queue.includes(player.id)} onClick={() => toggleQueued(player.id)}>
                       {queue.includes(player.id) ? `Queued ${queue.indexOf(player.id) + 1}` : 'Queue'}
@@ -275,7 +293,7 @@ export function DraftWorkspacePage({ preset, teamId = null, canCommission = fals
                     {isOnClock && confirmingPlayerId === player.id ? <>
                       <Button autoFocus disabled={busy} onClick={() => pick(player.id)}>Confirm pick</Button>
                       <Button variant="ghost" onClick={() => setConfirmingPlayerId(null)}>Cancel</Button>
-                    </> : <Button variant={isOnClock ? 'primary' : 'secondary'} disabled={busy || !isOnClock || room.current_team_id == null} onClick={() => setConfirmingPlayerId(player.id)}>
+                    </> : <Button variant="secondary" className={isOnClock ? 'draft-workspace__pick' : ''} disabled={busy || !isOnClock || room.current_team_id == null} onClick={() => setConfirmingPlayerId(player.id)}>
                       {commissionerAllowed && room.current_team_id !== activeTeamId ? 'Pick for team' : 'Pick'}
                     </Button>}
                   </div>

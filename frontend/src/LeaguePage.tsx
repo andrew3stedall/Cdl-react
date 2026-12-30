@@ -2,6 +2,8 @@ import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEff
 import {
   BookOpen,
   CalendarDays,
+  ChevronDown,
+  ChevronUp,
   CircleAlert,
   Clock3,
   RefreshCw,
@@ -13,6 +15,7 @@ import useEmblaCarousel from 'embla-carousel-react';
 
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
+import { StatusCard } from './components/ui/status-card';
 import { FIXTURE_REVIEW_VIEW_STORAGE_KEY, FixtureSquadComparison, FixtureSquadViewToggle, getStoredFixtureReviewView } from './components/fixture/FixtureSquadComparison';
 import type { FixtureGameweekStatus, FixtureSquadView } from './components/fixture/FixtureSquadComparison';
 import { LeagueManagementIcon } from './components/league/LeagueManagementIcon';
@@ -462,12 +465,12 @@ function LeagueContent({
 }
 
 function LeagueDataError({ label, onReload }: { label: string; onReload: () => void }) {
-  return <Card className="league-state-card league-state-card--error" role="alert"><CircleAlert aria-hidden="true" size={18} /><div><strong>{label} unavailable</strong></div><Button onClick={onReload} type="button" variant="secondary"><RefreshCw aria-hidden="true" size={16} />Retry</Button></Card>;
+  return <StatusCard className="league-state-card--error" onRetry={onReload} title={`${label} unavailable`} />;
 }
 
 function LeagueReadWarning({ failedReads, onReload }: { failedReads: string[]; onReload: () => void }) {
   if (!failedReads.length) return null;
-  return <Card className="league-state-card league-state-card--error" role="alert"><CircleAlert aria-hidden="true" size={18} /><div><strong>Some fixture data is unavailable</strong><p>{failedReads.join(', ')} could not load.</p></div><Button onClick={onReload} type="button" variant="secondary"><RefreshCw aria-hidden="true" size={16} />Retry</Button></Card>;
+  return <StatusCard className="league-state-card--error" detail={`${failedReads.join(', ')} could not load.`} onRetry={onReload} title="Some fixture data is unavailable" />;
 }
 
 function CommissionerManagementView({ leagueClient }: { leagueClient: LeagueClient }) {
@@ -1085,6 +1088,10 @@ function GameweekCarousel({ allFixtures, expectedGameweeks, groups, isActive, le
             );
           })}
         </nav>
+        <div className="league-gameweek-carousel__steps">
+          <Button aria-label={`Previous gameweek in ${roundLabel}`} disabled={selectedIndex <= 0} onClick={() => gameweekApi?.scrollTo(selectedIndex - 1)} type="button" variant="secondary"><ChevronUp aria-hidden="true" size={18} /></Button>
+          <Button aria-label={`Next gameweek in ${roundLabel}`} disabled={selectedIndex >= groups.length - 1} onClick={() => gameweekApi?.scrollTo(selectedIndex + 1)} type="button" variant="secondary"><ChevronDown aria-hidden="true" size={18} /></Button>
+        </div>
       </div>
       <div aria-label="Gameweek slides" className="league-gameweek-carousel__viewport" ref={gameweekViewportRef}>
         <div className="league-gameweek-carousel__track">
@@ -1105,7 +1112,7 @@ function GameweekCarousel({ allFixtures, expectedGameweeks, groups, isActive, le
                 key={group.id}
                 role="group"
               >
-                <div className="league-gameweek-slide__content">
+                <div className="league-gameweek-slide__content" inert={!isSelected}>
                   <GameweekSection
                     group={group}
                     allFixtures={allFixtures}

@@ -554,7 +554,7 @@ describe('SquadPage', () => {
     expect(startingTable?.textContent).not.toContain('vs');
     expect(Array.from(startingTable?.querySelectorAll('th') ?? []).some((header) => header.textContent?.includes('Form'))).toBe(false);
     expect(startingTable?.querySelectorAll('button[aria-label^="Player actions for "]').length).toBe(0);
-    expect(startingTable?.querySelector('tr[role="button"][aria-label="View Haaland details"]')).not.toBeNull();
+    expect(startingTable?.querySelector('.squad-page__player-row button:enabled[aria-label="View Haaland details"]')).not.toBeNull();
     expect(startingTable?.querySelectorAll('tbody tr.is-position-start')).toHaveLength(2);
     expect(container.querySelector('[aria-label="Bench players table"] tbody tr.is-position-start')).toBeNull();
     expect(container.querySelector('[aria-label="Reserves players table"] tbody tr.is-position-start')).toBeNull();
@@ -663,7 +663,7 @@ describe('SquadPage', () => {
     expect(container.querySelectorAll('.squad-page__list select')).toHaveLength(0);
 
     await act(async () => {
-      (container.querySelector('tr[role="button"][aria-label="View Haaland details"]') as HTMLElement).click();
+      (container.querySelector('.squad-page__player-row button:enabled[aria-label="View Haaland details"]') as HTMLElement).click();
       await Promise.resolve();
     });
     await act(async () => {
@@ -672,12 +672,12 @@ describe('SquadPage', () => {
     });
 
     expect(container.querySelector('.squad-page__drawer--profile')).toBeNull();
-    expect(container.querySelector('tr[role="button"][aria-label="Substitute with Riley Forward"]')).not.toBeNull();
-    expect(container.querySelector('tr[role="button"][aria-label="Substitute with Morgan Reserve"]')).not.toBeNull();
-    expect(container.querySelector('tr[role="button"][aria-label="Substitute with Ben Defender"]')).toBeNull();
+    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Riley Forward"]')).not.toBeNull();
+    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Morgan Reserve"]')).not.toBeNull();
+    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Ben Defender"]')).toBeNull();
 
     await act(async () => {
-      (container.querySelector('tr[role="button"][aria-label="Substitute with Riley Forward"]') as HTMLElement).click();
+      (container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Riley Forward"]') as HTMLElement).click();
       await Promise.resolve();
     });
 
@@ -699,7 +699,7 @@ describe('SquadPage', () => {
       await Promise.resolve();
     });
     await act(async () => {
-      (container.querySelector('tr[role="button"][aria-label="View Bench Defender details"]') as HTMLElement).click();
+      (container.querySelector('.squad-page__player-row button:enabled[aria-label="View Bench Defender details"]') as HTMLElement).click();
       await Promise.resolve();
     });
     await act(async () => {
@@ -708,10 +708,10 @@ describe('SquadPage', () => {
     });
 
     expect(container.querySelector('.squad-page__drawer--profile')).toBeNull();
-    expect(container.querySelector('tr[role="button"][aria-label="Substitute with Starting Defender 1"]')).not.toBeNull();
-    expect(container.querySelector('tr[role="button"][aria-label="Substitute with Reserve Forward"]')).not.toBeNull();
-    expect(container.querySelector('tr[role="button"][aria-label="Substitute with Bench Keeper"]')).toBeNull();
-    expect(container.querySelector('tr[role="button"][aria-label="Substitute with Reserve Keeper"]')).toBeNull();
+    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Starting Defender 1"]')).not.toBeNull();
+    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Reserve Forward"]')).not.toBeNull();
+    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Bench Keeper"]')).toBeNull();
+    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Reserve Keeper"]')).toBeNull();
     expect(container.querySelector('button[aria-label="Cancel substitution"]')).not.toBeNull();
 
     await act(async () => {
@@ -721,7 +721,7 @@ describe('SquadPage', () => {
     expect(container.querySelector('[aria-label="Substitution mode"]')).toBeNull();
 
     await act(async () => {
-      (container.querySelector('tr[role="button"][aria-label="View Reserve Midfielder details"]') as HTMLElement).click();
+      (container.querySelector('.squad-page__player-row button:enabled[aria-label="View Reserve Midfielder details"]') as HTMLElement).click();
       await Promise.resolve();
     });
     await act(async () => {
@@ -729,8 +729,8 @@ describe('SquadPage', () => {
       await Promise.resolve();
     });
     expect(container.querySelector('[aria-label="Substitution mode"]')?.textContent).toContain('Reserve Midfielder');
-    expect(container.querySelector('tr[role="button"][aria-label="Substitute with Starting Midfielder 1"]')).not.toBeNull();
-    expect(container.querySelector('tr[role="button"][aria-label="Substitute with Bench Keeper"]')).toBeNull();
+    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Starting Midfielder 1"]')).not.toBeNull();
+    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Bench Keeper"]')).toBeNull();
   });
 
   test('compares manually selected players in selection order', async () => {

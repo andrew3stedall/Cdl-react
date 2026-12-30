@@ -52,7 +52,7 @@
   cursor: pointer;
   display: inline-flex;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   gap: 0.28rem;
   justify-content: center;
@@ -101,7 +101,7 @@
   border-radius: 999px;
   color: var(--primary-foreground);
   display: inline-flex;
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
   font-weight: 850;
   height: 1rem;
   justify-content: center;
@@ -136,7 +136,7 @@
 .league-page__notifications-heading span,
 .league-page__empty-copy {
   color: var(--muted-foreground);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
 }
 
 .league-page__notification {
@@ -153,12 +153,12 @@
 
 .league-page__notification strong {
   color: var(--foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .league-page__notification span {
   color: var(--muted-foreground);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   line-height: 1.35;
 }
 
@@ -193,7 +193,7 @@
 
 .league-upcoming-rail > div:first-child > span {
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .league-round-carousel__viewport {
@@ -535,12 +535,12 @@
 }
 
 .league-upcoming-rail__item strong {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .league-upcoming-rail__item small {
   color: var(--muted-foreground);
-  font-size: 0.56rem;
+  font-size: 0.6875rem;
 }
 
 .league-history-browser {
@@ -599,7 +599,7 @@
 .league-history-browser__action {
   color: var(--theme-primary-text, var(--primary));
   flex: 0 0 auto;
-  font-size: 0.67rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   gap: 0.15rem;
 }
@@ -645,13 +645,13 @@
 
 .league-history-browser__item strong {
   color: var(--foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .league-history-browser__item span,
 .league-history-browser__empty {
   color: var(--muted-foreground);
-  font-size: 0.59rem;
+  font-size: 0.6875rem;
 }
 
 .league-history-browser__item.is-selected strong {
@@ -669,7 +669,7 @@
   color: var(--muted-foreground);
   display: inline-flex;
   flex: 0 0 auto;
-  font-size: 0.67rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   gap: 0.35rem;
   padding: 0.28rem 0.5rem;
@@ -1032,7 +1032,7 @@
   border: 1px solid var(--border);
   border-radius: 50%;
   color: var(--theme-primary-text, var(--primary));
-  font-size: 0.59rem;
+  font-size: 0.6875rem;
   font-weight: 850;
   letter-spacing: 0.02em;
 }
@@ -1080,7 +1080,7 @@
   border-radius: 999px;
   color: var(--muted-foreground);
   display: inline-flex;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   gap: 0.35rem;
   letter-spacing: 0.02em;
@@ -1234,7 +1234,7 @@
 
 .league-fixture-row__round span {
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .league-fixture-row > .league-fixture-teams {
@@ -1315,7 +1315,7 @@
   align-items: center;
   color: var(--muted-foreground);
   display: flex;
-  font-size: 0.59rem;
+  font-size: 0.6875rem;
   gap: 0.5rem;
   justify-content: flex-end;
   letter-spacing: 0.04em;
@@ -1354,7 +1354,7 @@
 
 .league-gameweek-team__position {
   color: var(--theme-primary-text, var(--primary));
-  font-size: 0.63rem;
+  font-size: 0.6875rem;
   font-weight: 850;
   left: 0;
   position: absolute;
@@ -1383,7 +1383,7 @@
 .league-gameweek-team__progress,
 .league-gameweek-team__chips {
   color: var(--muted-foreground);
-  font-size: 0.56rem;
+  font-size: 0.6875rem;
   line-height: 1.25;
   max-width: 100%;
   overflow: hidden;
@@ -1436,13 +1436,13 @@
 }
 
 .league-gameweek-score--compact span {
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
 }
 
 .league-gameweek-live-summary {
   color: var(--muted-foreground);
   display: grid;
-  font-size: 0.56rem;
+  font-size: 0.6875rem;
   gap: 0.1rem;
   line-height: 1.2;
   text-align: center;
@@ -1484,7 +1484,7 @@
 }
 
 .league-gameweek-fixture-row .league-gameweek-team__position {
-  font-size: 0.53rem;
+  font-size: 0.6875rem;
   top: -0.08rem;
 }
 
@@ -1495,7 +1495,7 @@
 }
 
 .league-gameweek-fixture-row .league-gameweek-team > strong {
-  font-size: 0.67rem;
+  font-size: 0.6875rem;
 }
 
 .league-gameweek-fixture-row .league-gameweek-team__progress,
@@ -1527,7 +1527,7 @@
 
 .league-form-comparison__row > span {
   color: var(--muted-foreground);
-  font-size: 0.52rem;
+  font-size: 0.6875rem;
   text-align: center;
 }
 
@@ -1537,7 +1537,7 @@
   border: 1px solid var(--border);
   border-radius: 0.35rem;
   display: inline-flex;
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
   font-weight: 850;
   height: 1.25rem;
   justify-content: center;
@@ -1893,7 +1893,7 @@
   border-radius: 999px;
   color: var(--secondary-foreground);
   flex: 0 0 auto;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   padding: 0.35rem 0.55rem;
 }
@@ -2022,7 +2022,7 @@
 }
 
 .league-invite-card__signed-in {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 @keyframes league-invite-spin {
@@ -2310,7 +2310,7 @@
 
 .fixture-historical-squads__header > span {
   color: var(--muted-foreground);
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   text-align: right;
 }
 
@@ -2361,7 +2361,7 @@
 .fixture-historical-squad__group > header span,
 .fixture-historical-squad li small {
   color: var(--muted-foreground);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
 }
 
 .fixture-historical-squad__group {
@@ -2371,7 +2371,7 @@
 
 .fixture-historical-squad__group > header strong {
   color: var(--muted-foreground);
-  font-size: 0.63rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -2415,7 +2415,7 @@
 
 .fixture-historical-squad__group > p {
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   margin: 0;
 }
 
@@ -2619,7 +2619,7 @@
   }
 
   .league-gameweek-state {
-    font-size: 0.58rem;
+    font-size: 0.6875rem;
     padding-left: 0.38rem;
     padding-right: 0.38rem;
   }
@@ -2715,7 +2715,7 @@
 
 .league-table--standings tbody tr > th,
 .league-table--standings tbody tr > td {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .league-table--standings .league-table__team {
@@ -2740,7 +2740,7 @@
 }
 
 .league-table__team-identity strong {
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 650;
   overflow-wrap: anywhere;
 }
@@ -2845,7 +2845,7 @@
 .league-gameweek-score__value--d { color: var(--cdl-result-draw-text, var(--cdl-result-draw)); }
 .league-gameweek-score__value--l { color: var(--cdl-result-loss-text, var(--cdl-result-loss)); }
 
-.league-table__team-crest { font-size: 0.5rem; height: 1.6rem; width: 1.6rem; }
+.league-table__team-crest { font-size: 0.6875rem; height: 1.6rem; width: 1.6rem; }
 
 @media (max-width: 700px) {
   .league-round-results-panel { width: 100%; }
@@ -2881,5 +2881,29 @@
 .league-table__result--l { background: color-mix(in srgb, var(--cdl-result-loss) 14%, transparent); color: var(--cdl-result-loss-text, var(--cdl-result-loss)); }
 @media (max-width: 600px) {
   .league-table__form { gap: 1px; }
-  .league-table__result { font-size: 0.625rem; font-weight: 700; width: 0.75rem; }
+  .league-table__result { font-size: 0.6875rem; font-weight: 700; width: 0.75rem; }
 }
+
+.league-gameweek-carousel__header { gap: 0.4rem; right: 0.5rem; top: 0.4rem; }
+.league-gameweek-carousel__steps { display: flex; gap: 0.25rem; }
+.league-gameweek-carousel__steps .ui-button { height: 2.75rem; min-height: 2.75rem; padding: 0; width: 2.75rem; }
+.league-table--h2h .ui-table-sort svg { display: inline-block; height: 0.75rem; width: 0.75rem; }
+.league-table--h2h th:nth-child(n+2), .league-table--h2h td:nth-child(n+2) { font-variant-numeric: tabular-nums; }
+.league-team-label { align-items: center; display: inline-flex; gap: 0.5rem; min-width: 0; }
+.league-team-label > span:last-child { display: grid; min-width: 0; }
+.league-team-label small { color: var(--muted-foreground); font-size: 0.6875rem; font-weight: 500; }
+.league-team-label .team-crest { flex: 0 0 1.75rem; font-size: 0.6875rem; height: 1.75rem; width: 1.75rem; }
+
+.league-knockout-match { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.league-table__team-crest, .league-team-label .team-crest { font-size: 0.5625rem; overflow-wrap: normal; white-space: nowrap; }
+.league-table--h2h .ui-table-sort { gap: 0.1rem; white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .league-gameweek-carousel__dots { display: none; }
+  .league-table--h2h .ui-table-sort svg { height: 0.6rem; width: 0.6rem; }
+  .league-table--h2h-single thead th:first-child { width: 36%; }
+  .league-table--h2h-single thead th:nth-child(2) { width: 9%; }
+  .league-table--h2h-single thead th:last-child { width: 19%; }
+}
+.league-gameweek-carousel__header { top: 0.2rem; }
+.league-gameweek-carousel__steps .ui-button { height: 2.5rem; min-height: 2.5rem; }

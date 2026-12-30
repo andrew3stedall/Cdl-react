@@ -116,3 +116,17 @@
     min-height: 2.8rem;
   }
 }
+
+.fdr-legend { padding-block: 0.6rem; }
+.fdr-legend-items { gap: 0.35rem; }
+.fdr-legend .fdr-rating { font-size: 0.75rem; min-width: 0; }
+
+@media (max-width: 600px) {
+  .fdr-filters { display: grid; gap: 0.6rem; grid-template-columns: 1fr 1fr; padding: 0.75rem; }
+  .fdr-filters > :first-child { grid-column: 1 / -1; }
+  .fdr-legend-items { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .fdr-legend .fdr-rating { font-size: 0.6875rem; line-height: 1.15; padding: 0.3rem 0.2rem; text-align: center; }
+  .fdr-table { min-width: 100%; }
+  .fdr-table th, .fdr-table td { padding: 0.3rem 0.2rem; }
+  .fdr-cell { min-width: 3.1rem; padding-inline: 0.2rem; }
+}

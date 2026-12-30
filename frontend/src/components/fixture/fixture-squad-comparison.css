@@ -100,7 +100,7 @@
 .fixture-squad-list__team-header span {
   color: var(--muted-foreground);
   flex: 0 0 auto;
-  font-size: 0.54rem;
+  font-size: 0.6875rem;
 }
 
 .fixture-squad-list__group {
@@ -146,7 +146,7 @@
 
 .fixture-squad-list__table th {
   color: var(--muted-foreground);
-  font-size: 0.54rem;
+  font-size: 0.6875rem;
   font-weight: 800;
 }
 
@@ -262,11 +262,11 @@
 }
 
 .fixture-squad-list__table .player-card__name {
-  font-size: 0.64rem;
+  font-size: 0.6875rem;
 }
 
 .fixture-squad-list__table .player-card__opponents {
-  font-size: 0.52rem;
+  font-size: 0.6875rem;
 }
 
 .fixture-squad-list__table .player-card__opponent {
@@ -381,7 +381,7 @@
 .fixture-squad-pitch__lineup-panel-header {
   align-items: baseline;
   display: flex;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   gap: 0.45rem;
   justify-content: space-between;
   min-width: 0;
@@ -402,7 +402,7 @@
 .fixture-squad-pitch__lineup-panel-header span {
   color: var(--muted-foreground);
   flex: 0 0 auto;
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
 }
 
 .fixture-squad-pitch__lineup {
@@ -547,7 +547,7 @@
 }
 
 .fixture-squad-roster header strong {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -575,7 +575,7 @@
 
 .fixture-squad-roster__number {
   color: var(--muted-foreground);
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   min-width: 0.7rem;
   text-align: center;
 }
@@ -586,7 +586,7 @@
 }
 
 .fixture-squad-roster__empty {
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   grid-column: 2 / -1;
 }
 
@@ -596,7 +596,7 @@
   }
 
   .fixture-squad-pitch__player small {
-    font-size: 0.52rem;
+    font-size: 0.6875rem;
   }
 
   .fixture-squad-pitch__player {
@@ -631,7 +631,7 @@
   }
 
   .fixture-squad-list__table .player-card__name {
-    font-size: 0.58rem;
+    font-size: 0.6875rem;
   }
 
   .fixture-squad-list__table .player-card__opponents {

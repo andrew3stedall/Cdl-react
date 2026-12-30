@@ -502,7 +502,6 @@ function SettingsPageHeader({ onBack, onNavigate, title }: { onBack: () => void;
         <ArrowLeft aria-hidden="true" size={17} />
         Profile
       </button>
-      <p className="eyebrow">Profile</p>
       <h1 id="account-settings-title">{title}</h1>
     </GlobalPageHeader>
   );
@@ -1984,7 +1983,7 @@ function PresetOption({
       onClick={onSelect}
       type="button"
     >
-      <span aria-hidden="true" className="profile-preset-preview" style={previewStyle}>
+      <span aria-hidden="true" className="profile-preset-preview" data-preset={preset.name} style={previewStyle}>
         <span />
         <span />
         <span />

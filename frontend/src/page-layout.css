@@ -146,7 +146,7 @@
 }
 
 @media (max-width: 520px) {
-  .cdl-page-hero__view-toggle button { font-size: 0.62rem; letter-spacing: -0.01em; }
+  .cdl-page-hero__view-toggle button { font-size: 0.6875rem; letter-spacing: -0.01em; }
   .cdl-page-hero__view-toggle:has(button:nth-child(5)) button { padding-inline: 0.16rem; }
 }
 

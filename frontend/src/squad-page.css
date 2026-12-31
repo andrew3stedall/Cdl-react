@@ -604,7 +604,7 @@
 
 .squad-page__pitch-markings span:nth-child(4) {
   border-bottom: 0;
-  bottom: -0.75rem;
+  bottom: -0.65rem;
 }
 
 .squad-page__pitch-lineup {
@@ -1819,8 +1819,9 @@
   align-items: center;
   display: grid;
   gap: 0.65rem;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
+.squad-page__drawer-header:has(> :nth-child(3)) { grid-template-columns: auto minmax(0, 1fr) auto; }
 
 .squad-page__drawer-header h2 {
   font-size: 1.35rem;
@@ -2143,7 +2144,7 @@
   align-items: center;
   display: grid;
   gap: 0.6rem;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto;
 }
 
 .squad-page__confirmation h2 {
@@ -2503,11 +2504,11 @@
 }
 
 .squad-page__loading-surface--bench {
-  min-height: 6.3rem;
+  min-height: 9rem;
 }
 
 .squad-page__loading-surface--reserves {
-  min-height: 6.3rem;
+  min-height: 8rem;
 }
 
 .squad-page__list--loading {
@@ -2593,7 +2594,7 @@
 
 .squad-page__status--error > svg { color: var(--destructive); flex: 0 0 auto; }
 .squad-page__status--error > .ui-button { margin-left: auto; }
-.squad-page__list-table th { font-size: 0.7rem; }
+.squad-page__list-table th { font-size: 0.75rem; }
 .squad-page__list-table td { font-size: 0.8rem; }
 
 .squad-page__list-table .squad-page__expected { font-size: 0.75rem; }
@@ -2612,7 +2613,7 @@
 .squad-page__loading-pitch-rows > div { display: flex; gap: 0.9rem; justify-content: center; }
 .squad-page__player-row-identity { background: transparent; border: 0; color: inherit; cursor: inherit; font: inherit; padding: 0; text-align: left; width: 100%; }
 .squad-page__player-row-identity:disabled { opacity: 1; }
-.squad-page__player-row:focus-within { outline: 2px solid var(--ring); outline-offset: -2px; }
+.squad-page__player-row:has(.squad-page__player-row-identity:focus-visible) { outline: 2px solid var(--ring); outline-offset: -2px; }
 .squad-page__player-row-identity:focus-visible { outline: none; }
 
 .squad-page__matchweek { display: grid; gap: inherit; min-width: 0; }
@@ -2647,7 +2648,9 @@
 .squad-page__chip-toggle:disabled { cursor: not-allowed; }
 .squad-page__chip-toggle:disabled:not(.is-active) .chip-icon { opacity: 0.45; }
 .squad-page__chip-toggle:disabled:not(.is-active) .squad-page__chip-label { color: var(--squad-muted); }
-.squad-page .squad-page__chip-toggle { min-height: 4.3rem; }
+.squad-page .squad-page__chip-toggle { min-height: 4.8rem; padding: 0.35rem 0.2rem; }
+.squad-page__chip-content { align-content: start; display: grid; grid-template-rows: auto 1.6rem auto; justify-items: center; }
+.squad-page .squad-page__chip-toggle .squad-page__chip-label { align-self: center; font-size: 0.6875rem; line-height: 1.1; text-align: center; white-space: normal; }
 .squad-page__chip-state { font-size: 0.6875rem; font-weight: 800; line-height: 1; }
 
 .squad-page__substitution-mode,
@@ -2677,7 +2680,20 @@
 .squad-page__pitch-player.is-substitution-source { opacity: 1; }
 .squad-page__table-scroll tbody tr.is-substitution-source { opacity: 1; }
 /* Matches the ring to the card, so it goes around the name instead of through it. */
-.squad-page__pitch-player.is-substitution-candidate { border-radius: 0.75rem; box-shadow: 0 0 0 2px var(--ring); }
+.squad-page__pitch-player.is-substitution-candidate { box-shadow: none; }
+.squad-page__pitch-player.is-substitution-source { outline: none; }
+.squad-page__pitch-player.is-substitution-source::after,
+.squad-page__pitch-player.is-substitution-candidate::after {
+  border: 2px solid var(--ring);
+  border-radius: 0.75rem;
+  content: '';
+  inset: -0.15rem -0.1rem -0.85rem;
+  pointer-events: none;
+  position: absolute;
+}
+.squad-page__pitch-player.is-substitution-source::after { border-color: var(--squad-accent); border-style: dashed; }
+.squad-page__bench .squad-page__pitch-player::after { left: -0.1rem; right: -0.1rem; }
+.squad-page__bench .is-substitution-candidate .player-card__name { left: 0; letter-spacing: -0.065em; right: 0; }
 .squad-page__swap-mark {
   align-items: center;
   background: var(--primary);
@@ -2687,17 +2703,18 @@
   height: 1.15rem;
   justify-content: center;
   position: absolute;
-  right: -0.1rem;
-  top: 28%;
+  right: -0.05rem;
+  top: -0.3rem;
   width: 1.15rem;
   z-index: 5;
 }
 
 .squad-page__pitch-shell .player-card { --player-card-opponent-height: 0.85rem; --player-card-opponent-top: 79%; }
-.squad-page__pitch-shell .player-card__name { font-size: 0.75rem; font-weight: 650; top: 70%; }
+.squad-page__pitch-shell .player-card__name { font-size: 0.75rem; font-weight: 650; line-height: 1.25; top: 70%; }
 .squad-page__pitch-shell .player-card__opponents { font-size: 0.6875rem; }
-.squad-page__bench .player-card__name { font-size: 0.6875rem; left: -0.25rem; right: -0.25rem; }
-.squad-page__bench .is-substitution-candidate .player-card__name { font-size: 0.625rem; left: 0; letter-spacing: -0.04em; right: 0; }
+.squad-page__bench .player-card__name { font-size: 0.6875rem; left: -0.25rem; letter-spacing: -0.045em; right: -0.25rem; }
+.squad-page__bench .squad-page__pitch-player::before,
+.squad-page__reserves .squad-page__pitch-player::before { background: transparent; }
 .squad-page__reserves .player-card__name { left: -0.7rem; right: -0.7rem; }
 .squad-page__bench > div { padding-top: 1.1rem; }
 .squad-page__bench-order { color: var(--squad-muted); font-size: 0.6875rem; font-weight: 700; left: 0; line-height: 1; position: absolute; right: 0; top: -0.9rem; }
@@ -2794,14 +2811,19 @@
   .squad-page { gap: 0.625rem; }
   .squad-page__deadline-section { padding: 0.3rem 0.8rem 0.3rem 0.4rem; }
   .squad-page__deadline > div { align-items: center; column-gap: 0.5rem; flex: 1; grid-template-columns: minmax(0, 1fr) auto; }
-  .squad-page__deadline small { font-size: 0.8rem; font-weight: 700; grid-column: 2; grid-row: 1 / span 2; }
+  .squad-page__deadline small { font-size: 1rem; grid-column: 2; grid-row: 1 / span 2; }
   .squad-page .squad-page__matchweek-controls { background: transparent; border: 0; padding: 0; }
   .squad-page__pitch { height: 24.5rem; }
+  .squad-page__pitch-row:not(:has(> :nth-child(5))) { gap: 0.8rem; }
+  .squad-page__substitution-mode { bottom: calc(var(--cdl-mobile-navigation-clearance) + 0.5rem); left: 0.75rem; position: fixed; right: 0.75rem; top: auto; }
+  .squad-page:has(.squad-page__substitution-mode) { padding-bottom: 5rem; }
+  .squad-page:has(.squad-page__substitution-mode) :is(.squad-page__matchweek, .squad-page__alerts) { display: none; }
   .squad-page__drawer { min-height: 70dvh; }
   .squad-page__drawer--profile.ui-modal--drawer.ui-modal { height: 92dvh; }
   .squad-page__change-player { grid-template-columns: minmax(0, 1fr) auto; }
   .squad-page__change-player .ui-button { grid-column: auto; }
-  .squad-page__change-badge { display: none; }
+  .squad-page__change-player .squad-page__change-badge { grid-column: 1; grid-row: 2; justify-self: start; margin-left: 2.6rem; }
+  .squad-page__change-player .ui-button { grid-row: 1 / span 2; grid-column: 2; }
 }
 
 @media (min-width: 641px) {
@@ -2824,4 +2846,51 @@
 
 .squad-page__change-required { color: var(--squad-text); font-size: 0.8rem; font-weight: 650; margin: 0; }
 .squad-page__pitch-player,
-.squad-page__player-row { scroll-margin-block: 5rem calc(var(--cdl-mobile-navigation-clearance) + 1rem); }
+.squad-page__player-row { scroll-margin-block: 5rem calc(var(--cdl-mobile-navigation-clearance) + 6rem); }
+
+.squad-page__deadline small { color: var(--squad-text); font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 800; }
+.squad-page__deadline-section.is-near { background: var(--squad-warning-surface); border-color: var(--squad-warning); }
+.squad-page__deadline-section.is-locked .eyebrow { color: var(--squad-muted); }
+
+.squad-page__drawer-copy,
+.squad-page__field > span:first-child,
+.squad-page__metric > span,
+.squad-page__bench header span,
+.squad-page__reserves header span,
+.squad-page__changes-toggle small { font-size: 0.75rem; }
+
+.player-card__role--vice { background: var(--card); border: 1.5px solid var(--foreground); }
+
+.squad-page__list-table .squad-page__form-cell { display: none; }
+@media (min-width: 781px) {
+  .squad-page__chip-content { grid-template-rows: auto auto auto; row-gap: 0.15rem; }
+  .squad-page__list-table .squad-page__form-cell { display: table-cell; }
+  .squad-page__player-row-identity .player-card__form { display: none; }
+  .squad-page__list-table col.player { width: 36%; }
+  .squad-page__list-table col.form { width: 16%; }
+  .squad-page__list-table col.points { width: 14%; }
+  .squad-page__list-table col.expected { width: 18%; }
+  .squad-page__list-table col.availability { width: 16%; }
+}
+@media (max-width: 780px) {
+  .squad-page__list-table col.form { display: none; }
+}
+
+.squad-page__alerts { display: flex; gap: 0.5rem; }
+.squad-page__alerts:empty { display: none; }
+.squad-page__alerts > * { flex: 1 1 0; min-width: 0; }
+.squad-page__attention.squad-page__attention--neutral { background: var(--card); border-color: var(--squad-accent); }
+
+.squad-page__chip-status { color: var(--squad-muted); font-size: 0.75rem; font-weight: 650; margin: 0; padding-top: 0.35rem; }
+.squad-page__chip-status:empty { display: none; }
+.squad-page__chip-status.is-error { color: var(--squad-danger); }
+
+@media (max-width: 780px) {
+  .squad-page__list-table th { padding-inline: 0.18rem; }
+}
+@media (min-width: 1100px) {
+  .squad-page__lineup-tables { align-items: start; display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1.35fr) minmax(24rem, 1fr); grid-template-rows: auto 1fr; }
+  .squad-page__list-section:first-child { grid-row: 1 / span 2; }
+}
+
+.squad-page__pitch-player.is-substitution-source:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

@@ -77,6 +77,7 @@ than during first paint.
 - Proposed trades panel.
 - Shared player detail dialog.
 - Loading, empty, error, and success states.
+- Draw wins load with the Squad page and show an alert until they are staged. Removals are blocked while the lineup is unsaved.
 - Squad Changes stages removals from a searchable picker and blocks review until additions and removals balance.
 
 ## UI Requirements

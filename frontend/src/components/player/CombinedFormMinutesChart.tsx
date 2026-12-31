@@ -114,7 +114,7 @@ function CombinedChartColumn({
   const pointsHeight = fixture && fixture.fantasyPoints !== null && fixture.fantasyPoints >= 0
     ? chartBarHeight(fixture.fantasyPoints, formMax)
     : 0;
-  const minutesHeight = fixture ? chartBarHeight(fixture.minutesPlayed, minutesMax) : 100;
+  const minutesHeight = fixture ? chartBarHeight(fixture.minutesPlayed, minutesMax) : 0;
   const pointsColour = playerFormColour(fixture?.fantasyPoints, fixture?.minutesPlayed);
   const pointsClass = pointsColour === 'empty'
     ? 'player-profile__combined-bar--empty'

@@ -11,6 +11,8 @@ import {
 
 import { Button } from './components/ui/button';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu';
+import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
+import { Toggle } from '@ui-sdk/react/toggle';
 import { Modal, ModalClose, ModalTitle } from './components/ui/modal';
 import { OpponentFdrBadge, PlayerCard, type PlayerCardPlayer } from './components/player/PlayerCard';
 import { CombinedFormMinutesChart, type CombinedFormMinutesFixture } from './components/player/CombinedFormMinutesChart';
@@ -67,6 +69,8 @@ interface PlayerProfilePageProps {
   onNavigate?: (href: string) => void;
   onCompare?: () => void;
   onStartSubstitution?: () => void;
+  /** Why a removal can't be confirmed right now. */
+  removalBlockedReason?: string;
   onSquadChange?: (summary: SquadApiSummary) => void;
   onSelectionChange?: (selection: TeamSelectionSnapshot, options?: { persisted?: boolean }) => void;
   onTrade?: () => void;
@@ -107,6 +111,7 @@ export function PlayerProfilePage({
   onNavigate,
   onCompare,
   onStartSubstitution,
+  removalBlockedReason,
   onSquadChange,
   onSelectionChange,
   onTrade,
@@ -355,7 +360,7 @@ export function PlayerProfilePage({
   }
 
   async function confirmRemoval() {
-    if (!selectedReplacement || !player) return;
+    if (isLocked || !selectedReplacement || !player) return;
     if (!squadClient.applyChanges) {
       setNotice('Player management is unavailable from this view.');
       return;
@@ -427,7 +432,7 @@ export function PlayerProfilePage({
         />
         <div className="player-profile__identity">
           <h1>{player.display_name}</h1>
-          <p>{[player.position, player.epl_team.name, player.points === null || player.points === undefined ? null : `${player.points} pts`].filter(Boolean).join(' · ')}</p>
+          <p>{[player.position, player.epl_team.name, player.points === null || player.points === undefined ? null : `${player.points} pts`].filter(Boolean).join(' · ')}{nextFixtures[0] ? <> · <OpponentFdrBadge difficulty={nextFixtures[0].difficulty} label={formatOpponentLabel(nextFixtures[0].opponent_short_name ?? null, nextFixtures[0].is_home)} title={fixtureDifficultyTitle(nextFixtures[0].difficulty)} /></> : null}</p>
         </div>
         <div className="player-profile__header-actions">
           {showActions ? (
@@ -435,7 +440,7 @@ export function PlayerProfilePage({
               <MenuTrigger aria-label="Open player actions" className="player-profile__icon-button"><Ellipsis aria-hidden="true" size={21} /></MenuTrigger>
               <MenuContent className="player-profile__overflow-menu">
                 {onCompare ? <MenuItem onSelect={onCompare} value="compare">Compare player</MenuItem> : null}
-                {onTrade ? <MenuItem onSelect={onTrade} value="trade">Draft trade</MenuItem> : null}
+                {onTrade ? <MenuItem onSelect={onTrade} value="trade">Plan trade</MenuItem> : null}
                 <MenuItem onSelect={goBack} value="back">Return to squad</MenuItem>
               </MenuContent>
             </Menu>
@@ -451,7 +456,7 @@ export function PlayerProfilePage({
       {selectionError ? <p className="player-profile__inline-error" role="alert">{selectionError}</p> : null}
 
       <ChartCard compact title="Form & minutes">
-        {currentHistoryLoading ? <ChartEmpty message="Loading form and minutes…" /> : currentHistoryError ? <ChartEmpty message={`Form and minutes history unavailable: ${currentHistoryError}`} /> : formFixtures.length > 0 ? <CombinedFormMinutesChart fixtures={formFixtures} fdrDisplayMode={fdrDisplayMode} onFixtureClick={(fixture) => setChartDetail({ kind: 'form', fixture: fixture as ProfileFixture })} /> : <ChartEmpty message="No completed FPL fixture history is available." />}
+        {currentHistoryLoading ? <ChartEmpty message="Loading form and minutes…" /> : currentHistoryError ? <ChartEmpty message={`Form and minutes history unavailable: ${currentHistoryError}`} /> : formFixtures.length > 0 ? <CombinedFormMinutesChart fixtureCount={profileColumnCount(formFixtures.length)} fixtures={formFixtures} fdrDisplayMode={fdrDisplayMode} onFixtureClick={(fixture) => setChartDetail({ kind: 'form', fixture: fixture as ProfileFixture })} /> : <ChartEmpty message="No completed FPL fixture history is available." />}
       </ChartCard>
 
       {defensiveHistoryGroups.length > 0 ? defensiveHistoryGroups.map((group) => {
@@ -467,7 +472,7 @@ export function PlayerProfilePage({
           heading={<OpponentChartHeading difficulty={opponentDifficulty} headingId={`opponent-${group.opponent_team_id}`} label={formatOpponentLabel(groupOpponentShortName, opponentIsHome)} title={fixtureDifficultyTitle(opponentDifficulty)} />}
           key={group.opponent_team_id}
         >
-          {currentHistoryLoading ? <ChartEmpty message="Loading opponent history…" /> : group.fixtures.length > 0 ? <DefensiveChart fixtures={group.fixtures} fdrDisplayMode={fdrDisplayMode} onFixtureClick={(fixture) => setChartDetail({ kind: 'opponent', fixture })} /> : <ChartEmpty message={`No cached defensive history is available for ${groupOpponent}.`} />}
+          {currentHistoryLoading ? <ChartEmpty message="Loading opponent history…" /> : group.fixtures.length > 0 ? <DefensiveChart fixtureCount={profileColumnCount(group.fixtures.length)} fixtures={group.fixtures} fdrDisplayMode={fdrDisplayMode} onFixtureClick={(fixture) => setChartDetail({ kind: 'opponent', fixture })} /> : <ChartEmpty message={`No cached defensive history is available for ${groupOpponent}.`} />}
         </ChartCard>;
       }) : null}
 
@@ -497,12 +502,13 @@ export function PlayerProfilePage({
                 active={captaincy === 'vice_captain'}
                 disabled={isLocked || squadStatus !== 'starter' || captaincy === 'vice_captain' || pendingAction !== null}
                 visual={<PlayerRoleBadge role="vice" />}
+                accessibleLabel="Vice-captain"
                 label="Vice"
                 onClick={() => changeCaptaincy('vice_captain')}
               />
               <ActionButton
                 danger
-                disabled={player.status !== 'owned' || pendingAction !== null}
+                disabled={isLocked || player.status !== 'owned' || pendingAction !== null}
                 icon={CircleX}
                 label={pendingAction === 'remove' ? 'Loading…' : 'Remove'}
                 onClick={() => void openRemoveActions()}
@@ -533,7 +539,7 @@ export function PlayerProfilePage({
           </div>
           <div className="player-profile__dialog-actions">
             <Button onClick={() => setActionSheet(null)} type="button" variant="ghost">Cancel</Button>
-            <Button disabled={!selectedSubstitution || pendingAction !== null} onClick={() => void confirmSubstitution()} type="button">Confirm sub</Button>
+            <Button disabled={!selectedSubstitution || pendingAction !== null} onClick={() => void confirmSubstitution()} type="button">Apply swap</Button>
           </div>
         </ActionDialog>
       ) : null}
@@ -552,9 +558,10 @@ export function PlayerProfilePage({
             />
           )}
           {selectedReplacement ? <div className="player-profile__replacement"><PlayerCard formPosition="hidden" layout="list" player={toPlayerCardPlayer(selectedReplacement)} row size="xs" /></div> : null}
+          {removalBlockedReason ? <p className="player-profile__inline-error" role="status">{removalBlockedReason}</p> : null}
           <div className="player-profile__dialog-actions">
             <Button onClick={() => setActionSheet(null)} type="button" variant="ghost">Cancel</Button>
-            <Button className="player-profile__danger-button" disabled={!selectedReplacement || pendingAction !== null} onClick={() => void confirmRemoval()} type="button" variant="primary">Confirm removal</Button>
+            <Button className="player-profile__danger-button" disabled={Boolean(removalBlockedReason) || !selectedReplacement || pendingAction !== null} onClick={() => void confirmRemoval()} type="button" variant="primary">Confirm removal</Button>
           </div>
         </ActionDialog>
       ) : null}
@@ -574,21 +581,30 @@ export function PlayerProfilePage({
 }
 
 export function SubstitutionReviewDrawer({
+  benchSlot,
+  captaincyChanges = [],
   onCancel,
   onConfirm,
   pending = false,
+  sourceDestination,
   sourceLabel,
   sourcePlayer,
   squadClient = defaultSquadClient,
+  targetDestination,
   targetLabel,
   targetPlayer,
 }: {
+  /** Where the benched player goes, when there is a choice. */
+  benchSlot?: { onChange: (order: number) => void; orders: number[]; playerName: string; value: number };
+  captaincyChanges?: Array<{ from: string; role: string; to: string }>;
   onCancel: () => void;
   onConfirm: () => void;
   pending?: boolean;
+  sourceDestination?: string;
   sourceLabel?: string;
   sourcePlayer: SquadApiPlayer;
   squadClient?: PlayerProfileSquadClient;
+  targetDestination?: string;
   targetLabel?: string;
   targetPlayer: SquadApiPlayer;
 }) {
@@ -640,9 +656,22 @@ export function SubstitutionReviewDrawer({
       <div className="player-profile__content">
         {sourceLabel && targetLabel ? (
           <ul aria-label="Lineup change" className="player-profile__swap-summary">
-            <li><strong>{sourcePlayer.display_name}</strong><span>{sourceLabel} <ArrowRight aria-label="to" size={12} /> <b>{targetLabel}</b></span></li>
-            <li><strong>{targetPlayer.display_name}</strong><span>{targetLabel} <ArrowRight aria-label="to" size={12} /> <b>{sourceLabel}</b></span></li>
+            <li><strong>{sourcePlayer.display_name}</strong><span>{sourceLabel} <ArrowRight aria-label="to" size={12} /> <b>{sourceDestination ?? targetLabel}</b></span></li>
+            <li><strong>{targetPlayer.display_name}</strong><span>{targetLabel} <ArrowRight aria-label="to" size={12} /> <b>{targetDestination ?? sourceLabel}</b></span></li>
           </ul>
+        ) : null}
+        {captaincyChanges.length > 0 ? (
+          <ul aria-label="Captaincy change" className="player-profile__swap-summary">
+            {captaincyChanges.map((change) => <li key={change.role}><strong>{change.role}</strong><span>{change.from} <ArrowRight aria-label="to" size={12} /> <b>{change.to}</b></span></li>)}
+          </ul>
+        ) : null}
+        {benchSlot ? (
+          <div className="player-profile__bench-slot">
+            <span aria-hidden="true">Bench slot</span>
+            <SegmentedControl aria-label={`Bench slot for ${benchSlot.playerName}`} onValueChange={(next) => { if (next) benchSlot.onChange(Number(next)); }} value={String(benchSlot.value)}>
+              {benchSlot.orders.map((order) => <SegmentedControlItem disabled={pending} key={order} value={String(order)}>{order}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
         ) : null}
         <section aria-label="Substitution players" className="player-profile__card player-profile__comparison-card">
           <ReviewFormMinutesChart
@@ -652,7 +681,7 @@ export function SubstitutionReviewDrawer({
             onFixtureClick={(fixture, index) => setChartDetail({ kind: 'form', fixture, playerName: reviewGroups[index < REVIEW_FIXTURE_COUNT ? 0 : 1]?.player.display_name })}
           />
           <ChartCard className="player-profile__substitution-shared-chart" title="Points against">
-            <ReviewChartGroupHeaders
+            {opponentFixtures.every((fixture) => fixture === null) ? null : <ReviewChartGroupHeaders
               groups={reviewGroups.map((group) => ({
                 ariaLabel: `Opponent group for ${group.opponent.name}`,
                 content: <OpponentFdrBadge difficulty={group.opponent.difficulty} label={group.opponent.label} title={fixtureDifficultyTitle(group.opponent.difficulty)} />,
@@ -660,7 +689,7 @@ export function SubstitutionReviewDrawer({
                 slotCount: REVIEW_FIXTURE_COUNT,
               }))}
               label="Upcoming opponents"
-            />
+            />}
             {loading ? <ChartEmpty message="Loading opponent history…" /> : opponentFixtures.every((fixture) => fixture === null) ? <ChartEmpty message="No opponent history" /> : <DefensiveChart fixtureCount={REVIEW_CHART_SLOT_COUNT} fixtures={opponentFixtures} fdrDisplayMode={fdrDisplayMode} groupBreakAfter={REVIEW_FIXTURE_COUNT} onFixtureClick={(fixture, index) => setChartDetail({ kind: 'opponent', fixture, playerName: reviewGroups[index < REVIEW_FIXTURE_COUNT ? 0 : 1]?.player.display_name })} />}
           </ChartCard>
           {!loading && error ? <p className="player-profile__inline-error" role="status">{error} Form and minutes may be incomplete.</p> : null}
@@ -672,7 +701,7 @@ export function SubstitutionReviewDrawer({
         <Button disabled={pending} onClick={onCancel} type="button" variant="ghost">Cancel</Button>
         <Button disabled={pending} onClick={onConfirm} type="button">
           <Repeat2 aria-hidden="true" size={16} />
-          {pending ? 'Applying…' : 'Confirm sub'}
+          {pending ? 'Applying…' : 'Apply swap'}
         </Button>
       </div>
 
@@ -828,7 +857,12 @@ function ReviewFormMinutesChart({ fdrDisplayMode, groups, loading, onFixtureClic
     {showGroupHeaders ? <ReviewChartGroupHeaders
       groups={groups.map((group) => ({
         ariaLabel: `Fixtures for ${group.player.display_name}`,
-        content: <PlayerCard ariaLabel={`Player card for ${group.player.display_name}`} className="player-profile__player-card" formPosition="hidden" layout="token" player={toPlayerCardPlayer(group.player, group.nextFixtures)} size="xs" />,
+        content: (
+          <>
+            <strong className="player-profile__chart-group-name">{group.player.display_name}</strong>
+            <PlayerCard ariaLabel={`Player card for ${group.player.display_name}`} className="player-profile__player-card" formPosition="hidden" layout="token" player={toPlayerCardPlayer(group.player, group.nextFixtures)} size="xs" />
+          </>
+        ),
         id: group.id,
         slotCount: REVIEW_FIXTURE_COUNT,
       }))}
@@ -836,6 +870,11 @@ function ReviewFormMinutesChart({ fdrDisplayMode, groups, loading, onFixtureClic
     /> : null}
     {loading ? <ChartEmpty message="Loading the latest five fixtures…" /> : <CombinedFormMinutesChart fixtureCount={REVIEW_FIXTURE_COUNT * groups.length} fixtures={fixtures} fdrDisplayMode={fdrDisplayMode} groupBreakAfter={groups.slice(1).map((_, index) => (index + 1) * REVIEW_FIXTURE_COUNT)} onFixtureClick={(fixture, index) => onFixtureClick(fixture as ProfileFixture, index)} windowLabel="latest five per player" />}
   </ChartCard>;
+}
+
+/** At least five columns, so bars stay comparable without a run of blank ones. */
+function profileColumnCount(available: number): number {
+  return Math.min(PROFILE_CHART_COLUMN_COUNT, Math.max(REVIEW_FIXTURE_COUNT, available));
 }
 
 const REVIEW_FIXTURE_COUNT = 5;
@@ -1128,8 +1167,12 @@ function OpponentChartHeading({ difficulty, headingId, label, title }: { difficu
   );
 }
 
-function ActionButton({ active, danger = false, disabled, icon: Icon, label, onClick, visual }: { active?: boolean; danger?: boolean; disabled: boolean; icon?: LucideIcon; label: string; onClick: () => void; visual?: ReactNode }) {
-  return <button aria-pressed={active} className={`player-profile__action${active ? ' is-active' : ''}${danger ? ' is-danger' : ''}`} disabled={disabled} onClick={onClick} type="button">{visual ?? (Icon ? <Icon aria-hidden="true" size={17} /> : null)}<span>{label}</span></button>;
+function ActionButton({ accessibleLabel, active, danger = false, disabled, icon: Icon, label, onClick, visual }: { accessibleLabel?: string; active?: boolean; danger?: boolean; disabled: boolean; icon?: LucideIcon; label: string; onClick: () => void; visual?: ReactNode }) {
+  const className = `player-profile__action${active ? ' is-active' : ''}${danger ? ' is-danger' : ''}`;
+  const content = <>{visual ?? (Icon ? <Icon aria-hidden="true" size={17} /> : null)}<span>{label}</span></>;
+  return active === undefined
+    ? <button aria-label={accessibleLabel} className={className} disabled={disabled} onClick={onClick} type="button">{content}</button>
+    : <Toggle aria-label={accessibleLabel} className={className} disabled={disabled} onPressedChange={onClick} pressed={active}>{content}</Toggle>;
 }
 
 function PlayerRoleBadge({ role }: { role: 'captain' | 'vice' }) {

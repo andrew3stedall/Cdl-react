@@ -193,7 +193,7 @@ describe('TeamSelectionPage compatibility export', () => {
       await Promise.resolve();
     });
     await act(async () => {
-      (Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.includes('Confirm sub')) as HTMLButtonElement).click();
+      (Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.includes('Apply swap')) as HTMLButtonElement).click();
       await Promise.resolve();
     });
     await act(async () => {

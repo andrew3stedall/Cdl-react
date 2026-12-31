@@ -104,6 +104,8 @@ async function expectModalKeyboardLifecycle(page: Page, dialog: Locator, opener:
 }
 
 test('the four primary route headers stay fixed through real loading, route changes, and browser back', async ({ page }, testInfo) => {
+  // Five full route tours on mobile do not fit the default 30 seconds on a busy runner.
+  test.slow();
   const viewports = testInfo.project.name === 'chromium-desktop'
     ? [{ width: 1280, height: 800 }]
     : [

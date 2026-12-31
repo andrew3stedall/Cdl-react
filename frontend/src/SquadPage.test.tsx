@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { fixtureOpponentClassName, SquadPage } from './SquadPage';
+import { applySubstitution, fixtureOpponentClassName, SquadPage } from './SquadPage';
 import { availabilityChance } from './player-availability';
 import { HttpSquadClient, type SquadApiTrade, type SquadClient } from './squad-api';
 import { getDefaultThemePreset } from './theme-presets';
@@ -475,7 +475,7 @@ describe('SquadPage', () => {
     expect(paths).toContain('/api/squad/workspace');
     expect(paths).toContain('/api/team-selection');
     expect(paths).not.toContain('/api/scouting/players');
-    expect(paths).not.toContain('/api/squad/changes');
+    expect(paths.indexOf('/api/squad/changes')).toBeGreaterThan(paths.indexOf('/api/team-selection'));
     expect(paths).not.toContain('/api/trades');
     expect(paths).not.toContain('/api/squad/notifications');
   });
@@ -538,7 +538,7 @@ describe('SquadPage', () => {
       'Bench Boost, available',
       'Best XI, available',
     ]);
-    expect([...document.body.querySelectorAll('.squad-page__chip-label')].map((label) => label.textContent)).toEqual(['Triple', 'Dual', 'Auto', 'Bench', 'Best XI']);
+    expect([...document.body.querySelectorAll('.squad-page__chip-label')].map((label) => label.textContent)).toEqual(['Triple Captain', 'Dual Captain', 'Auto Captain', 'Bench Boost', 'Best XI']);
     expect(document.body.querySelector('svg.chip-icon--triple-captain')).not.toBeNull();
     expect(document.body.querySelector('svg.chip-icon--dual-captain')).not.toBeNull();
     const pitchRows = Array.from(document.body.querySelectorAll('.squad-page__pitch-row'));
@@ -634,7 +634,13 @@ describe('SquadPage', () => {
     expect(document.body.querySelector('.player-profile__comparison-heading')).toBeNull();
     expect(container.textContent).not.toContain('↔');
 
-    buttonByText(document.body, 'Confirm sub').click();
+    const slots = document.body.querySelector('[role="radiogroup"][aria-label="Bench slot for Haaland"]');
+    const lastSlot = Array.from(slots?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? []).at(-1);
+    await act(async () => { lastSlot?.click(); });
+    expect(lastSlot?.getAttribute('aria-checked')).toBe('true');
+    expect(document.body.querySelector('[aria-label="Lineup change"]')?.textContent).toContain(`Bench · ${lastSlot?.textContent}`);
+
+    buttonByText(document.body, 'Apply swap').click();
     await act(async () => {
       await Promise.resolve();
     });
@@ -710,7 +716,7 @@ describe('SquadPage', () => {
     });
 
     await act(async () => {
-      buttonByText(document.body, 'Confirm sub').click();
+      buttonByText(document.body, 'Apply swap').click();
       await Promise.resolve();
     });
 
@@ -930,7 +936,7 @@ describe('SquadPage', () => {
       await Promise.resolve();
     });
     await act(async () => {
-      Array.from(document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')).find((item) => item.textContent === 'Draft trade')?.click();
+      Array.from(document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')).find((item) => item.textContent === 'Plan trade')?.click();
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -988,7 +994,7 @@ describe('SquadPage', () => {
     const client = new StagedChipResponseClient();
     await renderPage(client);
     await click('button[aria-label="View Starting Defender 1 details"]');
-    await act(async () => { buttonByText(document.body, 'Captain').click(); });
+    await act(async () => { buttonByText(document.body.querySelector('[aria-label="Squad-management actions"]') as HTMLElement, 'Captain').click(); });
     expect(document.body.querySelector('[aria-label="Lineup changes"]')?.textContent).toContain('Unsaved lineup');
 
     await act(async () => { buttonByText(document.body, 'Discard').click(); });
@@ -996,6 +1002,34 @@ describe('SquadPage', () => {
     expect(document.body.querySelector('[aria-label="Lineup changes"]')).toBeNull();
     expect(client.savedPlayers).toBeNull();
     expect(document.body.querySelector('button[aria-label="View Starting Defender 1 details"]')?.getAttribute('aria-description')).not.toContain('Captain');
+  });
+
+  test('gives the armband to the vice-captain when the captain is benched', () => {
+    const next = applySubstitution(fullSelectionSnapshot.players, 'full-mid-1', 'full-mid-6', 2);
+    expect(next.find((player) => player.captain)?.id).toBe('full-mid-2');
+    expect(next.filter((player) => player.viceCaptain)).toHaveLength(1);
+    expect(next.find((player) => player.viceCaptain)?.id).not.toBe('full-mid-2');
+  });
+
+  test('shows the captaincy change when the review benches the captain', async () => {
+    await renderPage(new FullTeamSelectionClient());
+    await click('button[aria-label="View Starting Midfielder 1 details"]');
+    await act(async () => { buttonByText(document.body, 'Sub').click(); });
+    await click('button[aria-label="Substitute with Bench Midfielder"]');
+    expect(document.body.querySelector('[aria-label="Captaincy change"]')?.textContent).toContain('CaptainStarting Midfielder 1  Starting Midfielder 2');
+  });
+
+  test('keeps an unsaved lineup from being dropped by squad changes', async () => {
+    const squadClient = new SquadChangesClient();
+    await renderPage(new StagedChipResponseClient(), 'up', undefined, squadClient);
+    await click('button[aria-label="View Starting Defender 1 details"]');
+    await act(async () => { buttonByText(document.body.querySelector('[aria-label="Squad-management actions"]') as HTMLElement, 'Captain').click(); });
+    await click('.squad-page__changes-toggle');
+    await act(async () => { buttonByText(document.body, 'Add to Squad').click(); });
+    await act(async () => { setInputValue(document.body.querySelector('input[aria-label="Player to remove"]') as HTMLInputElement, 'Pickford'); });
+    await click('[role="option"]');
+    expect(document.body.querySelector('.squad-page__change-required')?.textContent).toBe('Save or discard your lineup first');
+    expect(buttonByText(document.body, 'Review changes').disabled).toBe(true);
   });
 
   test('pairs each added player with a removal before changes can be reviewed', async () => {

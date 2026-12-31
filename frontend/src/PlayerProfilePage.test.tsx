@@ -555,19 +555,19 @@ describe('PlayerProfilePage', () => {
     oneFixtureClient.getPlayerHistory = async () => ({ ...history, history: history.history.slice(-1), opponent_defensive_history: history.opponent_defensive_history?.slice(-1) });
     const oneFixture = renderPage(oneFixtureClient);
     await settle();
-    expect(oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(8);
-    expect(oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-bar--empty')).toHaveLength(14);
-    expect(oneFixture.container.querySelectorAll('[data-chart-kind="opponent-defence"] .player-profile__grouped-bar-empty')).toHaveLength(7);
-    expect([...oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-opponent')].map((node) => node.textContent)).toEqual(['', '', '', '', '', '', '', 'NEW']);
+    expect(oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(5);
+    expect(oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-bar--empty')).toHaveLength(8);
+    expect(oneFixture.container.querySelectorAll('[data-chart-kind="opponent-defence"] .player-profile__grouped-bar-empty')).toHaveLength(4);
+    expect([...oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-opponent')].map((node) => node.textContent)).toEqual(['', '', '', '', 'NEW']);
     oneFixture.root.unmount();
 
     const twoFixtureClient = new MemorySquadClient();
     twoFixtureClient.getPlayerHistory = async () => ({ ...history, history: history.history.slice(-2) });
     const twoFixtures = renderPage(twoFixtureClient);
     await settle();
-    expect(twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(8);
-    expect(twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-bar--empty')).toHaveLength(12);
-    expect([...twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-opponent')].map((node) => node.textContent)).toEqual(['', '', '', '', '', '', 'eve', 'NEW']);
+    expect(twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(5);
+    expect(twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-bar--empty')).toHaveLength(6);
+    expect([...twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-opponent')].map((node) => node.textContent)).toEqual(['', '', '', 'eve', 'NEW']);
     twoFixtures.root.unmount();
   });
 
@@ -781,7 +781,7 @@ describe('PlayerProfilePage', () => {
     const benchOption = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.includes('Bench Player'));
     expect(benchOption).toBeTruthy();
     act(() => { benchOption?.click(); });
-    const confirmButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.includes('Confirm sub'));
+    const confirmButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.includes('Apply swap'));
     expect(confirmButton).toBeTruthy();
     act(() => { confirmButton?.click(); });
     await settle();

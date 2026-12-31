@@ -172,5 +172,11 @@
   .cdl-page-hero[data-actions-row] .cdl-page-hero__view-toggle button {
     font-size: 0.7rem;
     letter-spacing: 0;
+    padding-inline: 0;
   }
+}
+
+/* Leaves room for wide fallback fonts on the narrowest phones. */
+@media (max-width: 350px) {
+  .cdl-page-hero[data-actions-row] .cdl-page-hero__view-toggle button { font-size: 0.62rem; letter-spacing: -0.02em; }
 }

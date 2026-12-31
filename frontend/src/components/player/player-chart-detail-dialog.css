@@ -14,18 +14,21 @@
 .player-chart-detail {
   background: var(--popover);
   border: 1px solid var(--profile-border);
-  border-bottom: 0;
-  border-radius: 1rem 1rem 0 0;
-  bottom: var(--cdl-mobile-navigation-clearance);
   box-shadow: 0 -0.8rem 2rem color-mix(in srgb, var(--background) 32%, transparent);
   color: var(--popover-foreground);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  padding: 0.7rem 1rem 0;
+}
+
+.player-chart-detail-layer .player-chart-detail {
+  border-bottom: 0;
+  border-radius: 1rem 1rem 0 0;
+  bottom: var(--cdl-mobile-navigation-clearance);
   left: 50%;
   max-height: min(92dvh, 46rem, calc(100dvh - var(--cdl-mobile-navigation-clearance)));
   max-width: min(42rem, 100vw);
-  overflow: hidden;
-  padding: 0.7rem 1rem 0;
   position: absolute;
   transform: translateX(-50%);
   width: 100%;

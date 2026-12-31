@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 
 import { App } from './App';
 import type { SessionState, UserPreferences } from './contracts';
@@ -103,6 +103,11 @@ function renderApp(initialPath: string, session?: SessionState) {
 }
 
 describe('FDR shell integration', () => {
+  // The shell preloads these routes; load them first so that work is not counted against a test's timeout.
+  beforeAll(async () => {
+    await Promise.all([import('./FixtureDifficultyPage'), import('./SquadWorkspacePage'), import('./MarketPage'), import('./LeaguePage')]);
+  }, 20_000);
+
   test('keeps the direct fixture difficulty route outside Market navigation', async () => {
     const { container } = renderApp('/fdr', authenticatedSession);
 

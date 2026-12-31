@@ -462,13 +462,13 @@
   white-space: nowrap;
 }
 
-.cdl-page-hero__view-toggle button[aria-pressed='true'] {
+.cdl-page-hero__view-toggle button:is([aria-pressed='true'], [aria-checked='true']) {
   background: var(--secondary);
   border-color: var(--primary);
   color: var(--foreground);
 }
 
-.cdl-page-hero__view-toggle button[aria-pressed='true'] svg {
+.cdl-page-hero__view-toggle button:is([aria-pressed='true'], [aria-checked='true']) svg {
   color: var(--theme-primary-text, var(--primary));
 }
 

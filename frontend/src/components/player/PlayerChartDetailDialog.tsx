@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
-import { useEffect, useId } from 'react';
 
+import { Modal, ModalClose, ModalTitle } from '../ui/modal';
 import './player-chart-detail-dialog.css';
 
 export interface PlayerChartDetailRow {
@@ -34,64 +34,21 @@ export function PlayerChartDetailDialog({
   summary: PlayerChartDetailSummaryItem[];
   title: string;
 }) {
-  const titleId = useId();
-
-  useEffect(() => {
-    const documentElement = document.documentElement;
-    const body = document.body;
-    const scrollX = window.scrollX;
-    const scrollY = window.scrollY;
-    const previousDocumentOverflow = documentElement.style.overflow;
-    const previousDocumentOverscrollBehavior = documentElement.style.overscrollBehavior;
-    const previousBodyOverflow = body.style.overflow;
-    const previousBodyOverscrollBehavior = body.style.overscrollBehavior;
-    const previousBodyPosition = body.style.position;
-    const previousBodyTop = body.style.top;
-    const previousBodyLeft = body.style.left;
-    const previousBodyRight = body.style.right;
-    const previousBodyWidth = body.style.width;
-
-    documentElement.style.overflow = 'hidden';
-    documentElement.style.overscrollBehavior = 'none';
-    body.style.overflow = 'hidden';
-    body.style.overscrollBehavior = 'none';
-    body.style.position = 'fixed';
-    body.style.top = `-${scrollY}px`;
-    body.style.left = `-${scrollX}px`;
-    body.style.right = '0';
-    body.style.width = '100%';
-
-    return () => {
-      documentElement.style.overflow = previousDocumentOverflow;
-      documentElement.style.overscrollBehavior = previousDocumentOverscrollBehavior;
-      body.style.overflow = previousBodyOverflow;
-      body.style.overscrollBehavior = previousBodyOverscrollBehavior;
-      body.style.position = previousBodyPosition;
-      body.style.top = previousBodyTop;
-      body.style.left = previousBodyLeft;
-      body.style.right = previousBodyRight;
-      body.style.width = previousBodyWidth;
-      window.scrollTo(scrollX, scrollY);
-    };
-  }, []);
-
   return (
-    <div className="player-chart-detail-layer" data-chart-detail-kind={kind}>
-      <button aria-label="Close chart detail" className="player-chart-detail-backdrop" onClick={onClose} type="button" />
-      <section aria-labelledby={titleId} aria-modal="true" className="player-chart-detail" role="dialog">
+    <Modal className="player-chart-detail" onClose={onClose} placement="center">
         <span aria-hidden="true" className="player-chart-detail__handle" />
         <header className="player-chart-detail__header">
           <div>
             <p className="player-chart-detail__eyebrow">Fixture detail</p>
-            <h2 id={titleId}>{title}</h2>
+            <ModalTitle>{title}</ModalTitle>
             <p className="player-chart-detail__subtitle">{subtitle}</p>
           </div>
-          <button aria-label="Close chart detail" className="player-profile__icon-button" onClick={onClose} type="button">
+          <ModalClose aria-label="Close chart detail" className="player-profile__icon-button">
             <X aria-hidden="true" size={19} />
-          </button>
+          </ModalClose>
         </header>
 
-        <div className="player-chart-detail__body">
+        <div className="player-chart-detail__body" data-chart-detail-kind={kind}>
           <div className="player-chart-detail__summary">
             {summary.map((item) => (
               <div className="player-chart-detail__summary-item" key={item.label}>
@@ -132,7 +89,6 @@ export function PlayerChartDetailDialog({
             ))}
           </div>
         </div>
-      </section>
-    </div>
+    </Modal>
   );
 }

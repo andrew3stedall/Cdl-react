@@ -1,4 +1,8 @@
 ## Unreleased
+- Squad page pass from a two-round UX council review. Swap and unsaved-lineup bars stay in view, the review shows where each player moves, desktop shows the pitch beside bench, reserves and Squad Changes, and player drawers dock to the side.
+- Squad Changes can stage removals again: a searchable picker replaces a dead end where no removal could be chosen. Submitting stays blocked until additions and removals balance.
+- Reloading or closing the page warns when the lineup is unsaved. Setting a captain or vice-captain closes the player drawer so the save bar is visible.
+- Squad dialogs, menus, search fields, chips and view switches use UI SDK for focus, keyboard and ARIA. Squad, Market, League and player pages now load as separate files, which cuts the initial route from 223 kB to 125 kB.
 - Overall design pass from a five-round UX council review: labelled view switches, one shared tab strip, a Desk that leads with the manager's own fixture and tasks, ranked standings with W/D/L form in result colours, labelled Squad chips, team selects in Market scouting, clearer loading/error states with Retry, stronger contrast, restored focus outlines and focus-contained player dialogs.
 - Market's five tabs have their own full-width row under the title on phones.
 - Sign out is available from Profile on phones and tablets, where the shell account menu is hidden.

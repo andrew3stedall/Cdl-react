@@ -77,6 +77,7 @@ than during first paint.
 - Proposed trades panel.
 - Shared player detail dialog.
 - Loading, empty, error, and success states.
+- Squad Changes stages removals from a searchable picker and blocks review until additions and removals balance.
 
 ## UI Requirements
 

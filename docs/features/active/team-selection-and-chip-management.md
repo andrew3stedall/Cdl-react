@@ -56,6 +56,8 @@ Managers view their selected team, bench, reserves, next deadline, and compact i
 - Icon-and-label chip toggles with available, active, and used states.
 - Next deadline date and countdown context.
 - Validation messages for invalid lineup states.
+- Swap mode keeps a sticky bar with the player, the number of options and Cancel, and moves focus to the first option.
+- An unsaved lineup keeps a sticky bar with Discard and Save, and warns before the page is reloaded or closed.
 
 ## UI Requirements
 

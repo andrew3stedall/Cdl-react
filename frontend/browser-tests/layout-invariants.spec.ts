@@ -153,7 +153,7 @@ test('the four primary route headers stay fixed through real loading, route chan
       await expect(routePage.locator('[data-page-hero="shared"]:visible h1')).toHaveText(title);
 
       if (title === 'Squad') {
-        const listButton = routePage.getByRole('button', { name: 'View as list' });
+        const listButton = routePage.getByRole('radio', { name: 'View as list' });
         if (await listButton.isVisible()) await listButton.click();
         await expect(routePage.locator('.squad-page__list-table tbody tr')).toHaveCount(20);
         await expect(routePage.getByLabel('Chip controls').getByRole('button')).toHaveCount(5);

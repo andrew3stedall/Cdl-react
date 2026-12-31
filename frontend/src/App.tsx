@@ -14,19 +14,15 @@ import type { SessionState } from './contracts';
 import type { DashboardClient } from './dashboard-api';
 import type { FdrClient } from './fdr-api';
 import { GlobalNavigation } from './GlobalNavigation';
-import { LeaguePage } from './LeaguePage';
 import type { LeagueClient } from './league-api';
 import { LoginPage } from './LoginPage';
-import { MarketPage } from './MarketPage';
 import { ManagerDeskPage } from './ManagerDeskPage';
 import type { ManagerDeskClient } from './manager-desk-api';
-import { PlayerProfilePage } from './PlayerProfilePage';
 import { getPageRouteKey, isSquadRoute, isSupportedRoute } from './navigation';
 import { activateDataRoute, invalidateData } from './data-freshness';
 import { LocalStoragePreferenceClient, type PreferenceClient } from './preferences-api';
 import { loginWithPasskey } from './passkeys';
 import { SessionSplash } from './SessionSplash';
-import { SquadWorkspacePage } from './SquadWorkspacePage';
 import { HttpSquadClient, type SquadClient } from './squad-api';
 import type { TeamSelectionClient } from './team-selection-api';
 import { ThemePresetProvider, useThemePreset } from './theme-preset-provider';
@@ -46,6 +42,14 @@ function storedLoginReturnPath(): string | null {
     return null;
   }
 }
+const loadSquad = () => import('./SquadWorkspacePage');
+const loadMarket = () => import('./MarketPage');
+const loadLeague = () => import('./LeaguePage');
+const loadPlayerProfile = () => import('./PlayerProfilePage');
+const SquadWorkspacePage = lazy(() => loadSquad().then((module) => ({ default: module.SquadWorkspacePage })));
+const MarketPage = lazy(() => loadMarket().then((module) => ({ default: module.MarketPage })));
+const LeaguePage = lazy(() => loadLeague().then((module) => ({ default: module.LeaguePage })));
+const PlayerProfilePage = lazy(() => loadPlayerProfile().then((module) => ({ default: module.PlayerProfilePage })));
 const AnalyticsDashboardPage = lazy(() => import('./AnalyticsDashboardPage').then((module) => ({ default: module.AnalyticsDashboardPage })));
 const FixtureDifficultyPage = lazy(() => import('./FixtureDifficultyPage').then((module) => ({ default: module.FixtureDifficultyPage })));
 const DraftWorkspacePage = lazy(() => import('./DraftWorkspacePage').then((module) => ({ default: module.DraftWorkspacePage })));
@@ -590,6 +594,11 @@ function AppRouteContent({
     });
   }, [activeRouteKey, currentPath]);
 
+  // Fetch the other main routes once the shell is up, so switching tabs does not wait on the network.
+  useEffect(() => {
+    void Promise.allSettled([loadSquad(), loadMarket(), loadLeague()]);
+  }, []);
+
   // Remember each page's scroll position while it is active and restore it
   // before the browser paints when the user returns to that page.
   useEffect(() => {
@@ -644,7 +653,7 @@ function AppRouteContent({
     }
 
     if (path.startsWith('/league')) {
-      routeContent = <LeaguePage attackDirection={attackDirection} currentPath={path} leagueClient={leagueClient} onNavigate={onNavigate} session={activeSession} squadClient={squadClient} teamSelectionClient={teamSelectionClient} />;
+      routeContent = <Suspense fallback={<LazyRouteLoading label="Loading League" />}><LeaguePage attackDirection={attackDirection} currentPath={path} leagueClient={leagueClient} onNavigate={onNavigate} session={activeSession} squadClient={squadClient} teamSelectionClient={teamSelectionClient} /></Suspense>;
     }
 
     if (path === '/league/draft') {
@@ -686,23 +695,23 @@ function AppRouteContent({
     }
 
     if (path.startsWith('/scouting')) {
-      routeContent = <MarketPage currentPath={path} onNavigate={onNavigate} preset={preset} session={activeSession} />;
+      routeContent = <Suspense fallback={<LazyRouteLoading label="Loading Market" />}><MarketPage currentPath={path} onNavigate={onNavigate} preset={preset} session={activeSession} /></Suspense>;
     }
 
     const playerProfileMatch = path.match(/^\/players\/([^/]+)$/);
     if (playerProfileMatch) {
       routeContent = (
-        <PlayerProfilePage
+        <Suspense fallback={<LazyRouteLoading label="Loading player" />}><PlayerProfilePage
           onNavigate={onNavigate}
           playerId={decodeURIComponent(playerProfileMatch[1])}
           squadClient={squadClient}
           teamSelectionClient={teamSelectionClient}
-        />
+        /></Suspense>
       );
     }
 
     if (isSquadRoute(path)) {
-      routeContent = <SquadWorkspacePage attackDirection={attackDirection} onNavigate={onNavigate} preset={preset} squadClient={squadClient} teamSelectionClient={teamSelectionClient} />;
+      routeContent = <Suspense fallback={<LazyRouteLoading label="Loading Squad" />}><SquadWorkspacePage attackDirection={attackDirection} onNavigate={onNavigate} preset={preset} squadClient={squadClient} teamSelectionClient={teamSelectionClient} /></Suspense>;
     }
 
     if (!isSupportedRoute(path)) {

@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { App } from './App';
 import type { SessionState, UserPreferences } from './contracts';
@@ -96,13 +96,16 @@ function renderApp(initialPath: string, session?: SessionState) {
 }
 
 describe('unified Squad shell integration', () => {
+  // Load the lazy route first so that work is not counted against a test's timeout.
+  beforeAll(async () => { await import('./SquadWorkspacePage'); }, 20_000);
+
   test('routes the legacy team-selection path into Squad with gameweek controls', async () => {
     const { container } = renderApp('/team-selection', authenticatedSession);
 
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
+    await vi.waitFor(async () => {
+      await act(async () => { await Promise.resolve(); });
+      expect(container.textContent).toContain('Next deadline');
+    }, { timeout: 5000 });
 
     expect(container.querySelector('[aria-current="page"]')?.textContent).toContain('Squad');
     expect(container.querySelector('nav[aria-label="Global mobile navigation"]')?.textContent).not.toContain('Matchweek');

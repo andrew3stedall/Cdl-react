@@ -124,6 +124,12 @@ test('current 20-player and five-chip selection fits and persists captaincy/chip
 
   await page.getByRole('button', { name: 'View Fixture Player 2 details' }).click();
   await page.getByRole('button', { name: 'Captain', exact: true }).click();
+  const saveBar = page.getByRole('region', { name: 'Lineup changes' });
+  await expect(saveBar).toBeVisible();
+  expect(await saveBar.evaluate((element) => {
+    const roster = document.querySelector('.squad-page__roster-card');
+    return roster !== null && Boolean(element.compareDocumentPosition(roster) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })).toBe(true);
   await page.getByRole('button', { name: 'Save lineup' }).click();
   await expect.poll(() => savedLineups.length).toBe(1);
   expect(savedLineups[0]).toHaveLength(20);

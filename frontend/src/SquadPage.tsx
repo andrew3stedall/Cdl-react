@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ChevronDown,
   CircleAlert,
+  CircleHelp,
   CircleX,
   CirclePlus,
   List,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
+import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover';
 import { Toggle } from '@ui-sdk/react/toggle';
 
 import { PlayerPicker } from './components/player/PlayerPicker';
@@ -1061,6 +1063,23 @@ export function SquadPage({
         </p>
       ) : null}
 
+      {saveBarOpen && !substitutionSource ? (
+        <section aria-label="Lineup changes" className="squad-page__save-bar">
+          <p>
+            <strong>{lineupDirty ? 'Unsaved lineup' : 'Lineup saved'}</strong>
+            {status ? <span><StatusMessage onNavigate={onNavigate} text={status} /></span> : null}
+          </p>
+          {lineupDirty ? (
+            <>
+              <Button disabled={lineupSaving} onClick={discardLineup} type="button" variant="secondary">Discard</Button>
+              <Button disabled={!teamSelection || lineupLocked || lineupSaving} onClick={() => void saveLineup()} type="button">
+                {lineupLocked ? <LockKeyhole aria-hidden="true" size={16} /> : <Save aria-hidden="true" size={16} />}
+                {lineupSaving ? 'Saving…' : 'Save lineup'}
+              </Button>
+            </>
+          ) : null}
+        </section>
+      ) : null}
 
       {substitutionSource && substitutionSourceView ? (
         <section aria-label="Substitution mode" className="squad-page__substitution-mode">
@@ -1216,23 +1235,6 @@ export function SquadPage({
         </Modal>
       ) : null}
 
-      {saveBarOpen ? (
-        <section aria-label="Lineup changes" className="squad-page__save-bar">
-          <p>
-            <strong>{lineupDirty ? 'Unsaved lineup' : 'Lineup saved'}</strong>
-            {status ? <span><StatusMessage onNavigate={onNavigate} text={status} /></span> : null}
-          </p>
-          {lineupDirty ? (
-            <>
-              <Button disabled={lineupSaving} onClick={discardLineup} type="button" variant="secondary">Discard</Button>
-              <Button disabled={!teamSelection || lineupLocked || lineupSaving} onClick={() => void saveLineup()} type="button">
-                {lineupLocked ? <LockKeyhole aria-hidden="true" size={16} /> : <Save aria-hidden="true" size={16} />}
-                {lineupSaving ? 'Saving…' : 'Save lineup'}
-              </Button>
-            </>
-          ) : null}
-        </section>
-      ) : null}
     </main>
   );
 }
@@ -1266,9 +1268,17 @@ function SquadFormKey() {
   const scoreBands = ['0 or less', '1–2', '3–4', '5–6', '7+'];
 
   return (
-    <details className="squad-page__form-key">
-      <summary>Form key</summary>
-      <div>
+    <Popover>
+      <PopoverTrigger className="squad-page__form-key-trigger ui-button ui-button-ghost">
+        <CircleHelp aria-hidden="true" size={15} /> Form key
+      </PopoverTrigger>
+      <PopoverContent align="start" className="squad-page__form-key" sideOffset={4}>
+        <header>
+          <PopoverTitle>Form key</PopoverTitle>
+          <PopoverClose aria-label="Close form key" className="squad-page__icon-button">
+            <X aria-hidden="true" size={16} />
+          </PopoverClose>
+        </header>
         <span>Last 5 gameweeks · oldest first · points per fixture</span>
         <ul className="player-card__form-dots" role="list">
           {scoreBands.map((label, index) => (
@@ -1277,8 +1287,9 @@ function SquadFormKey() {
           <li><i aria-hidden="true" className="player-card__form-dot--empty" />No fixture or recorded minutes</li>
           <li><i aria-hidden="true" className="player-card__form-dot--split" />Two fixtures in one gameweek</li>
         </ul>
-      </div>
-    </details>
+        <span>Fixtures · CAPS at home, lowercase away</span>
+      </PopoverContent>
+    </Popover>
   );
 }
 

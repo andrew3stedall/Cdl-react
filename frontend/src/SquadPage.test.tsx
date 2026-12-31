@@ -628,7 +628,7 @@ describe('SquadPage', () => {
     expect(document.body.querySelector('.squad-page__drawer--substitution')?.textContent).toContain('No opponent history');
     expect(document.body.querySelector('[aria-label="Lineup change"]')?.textContent).toMatch(/HaalandStarting XI.*Bench.*Riley Forward/);
     expect(document.body.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(10);
-    expect(document.body.querySelector('[aria-label="Substitution review actions"]')).not.toBeNull();
+    expect(document.body.querySelector('[aria-label="Substitution review actions"]')?.textContent).toContain('Save lineup to confirm');
     expect(Array.from(document.body.querySelectorAll('[data-chart-kind="combined-form-minutes"], [data-chart-kind="opponent-defence"]')).every((chart) => chart.getAttribute('data-fixture-count') === '10')).toBe(true);
     expect(document.body.querySelector('[data-chart-kind="combined-form-minutes"]')?.getAttribute('aria-label')).toContain('latest five per player');
     expect(document.body.querySelector('.player-profile__comparison-heading')).toBeNull();

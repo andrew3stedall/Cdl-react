@@ -698,6 +698,7 @@ export function SubstitutionReviewDrawer({
       </div>
 
       <div aria-label="Substitution review actions" className="player-profile__review-actions" role="group">
+        <span>Save lineup to confirm</span>
         <Button disabled={pending} onClick={onCancel} type="button" variant="ghost">Cancel</Button>
         <Button disabled={pending} onClick={onConfirm} type="button">
           <Repeat2 aria-hidden="true" size={16} />

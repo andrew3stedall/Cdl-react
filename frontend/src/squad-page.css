@@ -509,33 +509,35 @@
   min-width: 0;
 }
 
-.squad-page__form-key {
+.squad-page__form-key-trigger.ui-button {
   font-size: 0.75rem;
-  margin-bottom: 0.35rem;
+  min-height: 2.75rem;
+  margin-bottom: 0.15rem;
 }
 
-.squad-page__form-key summary {
-  box-sizing: border-box;
-  cursor: pointer;
-  min-height: 2rem;
-  padding-block: 0.35rem;
-  padding-inline: 0.35rem;
-  width: fit-content;
-}
-
-.squad-page__form-key summary:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.squad-page__form-key > div {
-  background: var(--squad-panel);
-  border: 1px solid var(--squad-border);
+.squad-page__form-key {
+  --squad-text: var(--foreground);
+  background: var(--popover);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
+  color: var(--popover-foreground);
   display: grid;
-  gap: 0.35rem;
-  padding: 0.5rem 0.65rem;
-  width: fit-content;
+  font-size: 0.75rem;
+  gap: 0.4rem;
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: 0.55rem 0.75rem 0.75rem;
+  z-index: 25;
+}
+
+.squad-page__form-key header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.squad-page__form-key h2 {
+  font-size: 0.875rem;
+  margin: 0;
 }
 
 .squad-page__form-key ul {
@@ -553,9 +555,15 @@
   gap: 0.3rem;
 }
 
-.squad-page .player-card__form-dots i {
+:is(.squad-page, .squad-page__form-key) .player-card__form-dots i {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 65%, transparent);
 }
+
+:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-1 { height: 0.25rem; }
+:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-2 { height: 0.34rem; }
+:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-3 { height: 0.43rem; }
+:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-4 { height: 0.52rem; }
+:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-5 { height: 0.61rem; }
 
 .squad-page__form-key .player-card__form-dot--split {
   --form-first-colour: var(--player-form-colour-2);
@@ -569,6 +577,7 @@
 }
 
 .squad-page__pitch {
+  --squad-pitch: color-mix(in srgb, var(--primary) 4%, var(--card));
   background: var(--squad-pitch);
   border: 1px solid var(--squad-border);
   border-radius: var(--radius);
@@ -2716,9 +2725,9 @@
   z-index: 20;
 }
 
-.squad-page__substitution-mode { top: 0.5rem; }
+.squad-page__substitution-mode,
+.squad-page__save-bar { top: 0.5rem; }
 .squad-page__substitution-mode > svg { color: var(--squad-accent-text); flex: 0 0 auto; }
-.squad-page__save-bar { bottom: calc(var(--cdl-mobile-navigation-clearance) + 0.5rem); }
 .squad-page__substitution-mode p,
 .squad-page__save-bar p { display: grid; flex: 1 1 auto; font-size: 0.875rem; margin: 0; min-width: 0; }
 .squad-page__substitution-mode p span,
@@ -2846,6 +2855,7 @@
 .squad-page__drawer--profile { background: var(--background); display: block; overflow: hidden; padding: 0; }
 .squad-page__drawer--profile .player-profile--drawer { box-sizing: border-box; height: 100%; padding-bottom: 0; }
 .squad-page__drawer--profile .player-profile--drawer .player-profile__content { --player-profile-drawer-scroll-tail: 5rem; }
+.squad-page__drawer--profile .player-profile--substitution-review .player-profile__content { --player-profile-drawer-scroll-tail: 6.25rem; }
 .squad-page__drawer--profile .player-profile--drawer[data-actions-visible='false'] .player-profile__content { --player-profile-drawer-scroll-tail: 1rem; }
 .squad-page__drawer--profile .player-profile--drawer .player-profile__action-bar,
 .squad-page__drawer--profile .player-profile__review-actions { position: absolute; }
@@ -2864,8 +2874,6 @@
   .squad-page .squad-page__matchweek-controls { background: transparent; border: 0; padding: 0; }
   .squad-page__pitch { height: 24.5rem; }
   .squad-page__pitch-row:not(:has(> :nth-child(5))) { gap: 0.8rem; }
-  .squad-page__substitution-mode { bottom: calc(var(--cdl-mobile-navigation-clearance) + 0.5rem); left: 0.75rem; position: fixed; right: 0.75rem; top: auto; }
-  .squad-page:has(.squad-page__substitution-mode) { padding-bottom: 5rem; }
   .squad-page:has(.squad-page__substitution-mode) :is(.squad-page__matchweek, .squad-page__alerts) { display: none; }
   .squad-page__drawer { min-height: 70dvh; }
   .squad-page__drawer--profile.ui-modal--drawer.ui-modal { height: 92dvh; }
@@ -2949,6 +2957,9 @@
 .squad-page__alerts:empty { display: none; }
 .squad-page__alerts > * { flex: 1 1 0; min-width: 0; }
 .squad-page__attention.squad-page__attention--neutral { background: var(--card); border-color: var(--squad-accent); }
+@media (max-width: 420px) {
+  .squad-page__alerts { flex-direction: column; }
+}
 
 .squad-page__chip-status { color: var(--squad-muted); font-size: 0.75rem; font-weight: 650; margin: 0; padding-top: 0.35rem; }
 .squad-page__chip-status:empty { display: none; }
@@ -2960,11 +2971,15 @@
 @media (min-width: 1100px) {
   .squad-page__lineup-tables { align-items: start; display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1.35fr) minmax(24rem, 1fr); grid-template-rows: auto 1fr; }
   .squad-page__list-section:first-child { grid-row: 1 / span 2; }
-  .squad-page__list-section:not(:first-child) col.player { width: 47%; }
+  .squad-page__list-section:not(:first-child) col.player { width: 51%; }
   .squad-page__list-section:not(:first-child) col.form { width: 14%; }
-  .squad-page__list-section:not(:first-child) col.points { width: 12%; }
-  .squad-page__list-section:not(:first-child) col.expected { width: 17%; }
+  .squad-page__list-section:not(:first-child) col.points { width: 10%; }
+  .squad-page__list-section:not(:first-child) col.expected { width: 15%; }
   .squad-page__list-section:not(:first-child) col.availability { width: 10%; }
+  .squad-page__list-section:not(:first-child) .player-card__name { overflow-wrap: anywhere; white-space: normal; }
+  .squad-page__pitch-shell .squad-page__change-player { grid-template-columns: minmax(0, 1fr) auto; }
+  .squad-page__pitch-shell .squad-page__change-badge { grid-column: 1; grid-row: 2; justify-self: start; margin-left: 2.6rem; }
+  .squad-page__pitch-shell .squad-page__change-player .ui-button { grid-column: 2; grid-row: 1 / span 2; }
 }
 
 .squad-page__pitch-player.is-substitution-source:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

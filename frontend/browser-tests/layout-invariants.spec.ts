@@ -286,14 +286,21 @@ test('Squad explains form in both views and places availability beside names on 
   await setViewport(page, mobile ? 320 : 1100, 800);
   await page.goto('/squad');
 
-  const formKey = page.getByText('Form key', { exact: true });
-  const scoreBand = page.getByText('7+', { exact: true });
+  const formKey = page.getByRole('button', { name: 'Form key', exact: true });
+  const formPanel = page.getByRole('dialog', { name: 'Form key' });
+  const scoreBand = formPanel.getByText('7+', { exact: true });
+  const pitch = page.getByRole('region', { name: 'Squad pitch' });
+  const pitchBefore = await bounds(pitch);
   await expect(formKey).toBeVisible();
   await expect(scoreBand).toBeHidden();
   await formKey.click();
   await expect(scoreBand).toBeVisible();
-  const doubleGameweek = page.getByRole('listitem').filter({ hasText: 'Two fixtures in one gameweek' });
+  const doubleGameweek = formPanel.getByRole('listitem').filter({ hasText: 'Two fixtures in one gameweek' });
   await expect(doubleGameweek.locator('.player-card__form-dot--split')).toHaveCSS('background-image', /conic-gradient/);
+  expectBoundsStable(pitchBefore, await bounds(pitch), 'Pitch with form key open');
+  await page.keyboard.press('Escape');
+  await expect(formPanel).toBeHidden();
+  await expect(formKey).toBeFocused();
 
   await page.getByRole('radio', { name: 'View as list' }).click();
   await expect(formKey).toBeVisible();
@@ -314,6 +321,7 @@ test('Squad explains form in both views and places availability beside names on 
     await expect(statusColumn.first()).toBeVisible();
     await expect(player.locator('.squad-page__availability-flag--mobile')).toBeHidden();
     await expect(playerRow.getByRole('cell').last().getByLabel(/75% chance/)).toBeVisible();
+    await page.addStyleTag({ content: '.squad-page__list-table { font-family: "DejaVu Sans", system-ui, sans-serif; }' });
     const bench = page.getByRole('region', { name: 'Bench players table' });
     const benchPlayer = bench.getByRole('button', { name: 'View Calvert-Lewin details' });
     for (const selector of ['.player-card__name', '.player-card__opponent']) {

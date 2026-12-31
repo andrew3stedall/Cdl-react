@@ -805,6 +805,13 @@
   min-height: 2.75rem;
 }
 
+.player-profile__review-actions > span {
+  color: var(--profile-muted);
+  font-size: 0.75rem;
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
 @media (max-width: 32rem) {
   .player-profile__chart-group-headers {
     gap: 0.25rem;

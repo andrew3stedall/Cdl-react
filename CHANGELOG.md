@@ -1,4 +1,5 @@
 ## Unreleased
+- Give Bench and Reserves more room for names in the desktop Squad list, and add clearer dot outlines and a split-dot example to the form key.
 - Add a form-dot key to Squad, soften the pitch markings, and show availability beside player names in the phone list.
 - Squad page pass from a four-round UX council review. Swap and unsaved-lineup bars stay in view, the review shows where each player moves, desktop shows the pitch beside bench, reserves and Squad Changes, and player drawers dock to the side.
 - Squad Changes can stage removals again: a searchable picker replaces a dead end where no removal could be chosen. Submitting stays blocked until additions and removals balance.

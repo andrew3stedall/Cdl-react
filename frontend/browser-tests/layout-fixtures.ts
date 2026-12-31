@@ -33,6 +33,7 @@ const chips = [
 
 const squadPlayers = lineup.map((player, index) => ({
   ...player,
+  display_name: index === 11 ? 'Calvert-Lewin' : player.display_name,
   status: 'owned',
   points: 50 + index,
   form: 5.1 + index / 10,

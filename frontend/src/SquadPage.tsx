@@ -1269,14 +1269,14 @@ function SquadFormKey() {
     <details className="squad-page__form-key">
       <summary>Form key</summary>
       <div>
-        <span>Points per fixture, oldest first</span>
+        <span>Last 5 gameweeks · oldest first · points per fixture</span>
         <ul className="player-card__form-dots" role="list">
           {scoreBands.map((label, index) => (
             <li key={label}><i aria-hidden="true" className={`player-card__form-dot--colour-${index + 1}`} />{label}</li>
           ))}
-          <li><i aria-hidden="true" className="player-card__form-dot--empty" />No recorded minutes</li>
+          <li><i aria-hidden="true" className="player-card__form-dot--empty" />No fixture or recorded minutes</li>
+          <li><i aria-hidden="true" className="player-card__form-dot--split" />Two fixtures in one gameweek</li>
         </ul>
-        <span>A split dot shows two fixtures in one gameweek.</span>
       </div>
     </details>
   );

@@ -79,7 +79,7 @@ than during first paint.
 - Loading, empty, error, and success states.
 - Draw wins load with the Squad page and show an alert until they are staged. Removals are blocked while the lineup is unsaved.
 - Squad Changes stages removals from a searchable picker and blocks review until additions and removals balance.
-- Pitch and List share an expandable form key for the five points bands, blank dots and double gameweeks. On phones, List places availability flags beside player names.
+- Pitch and List share an expandable form key with examples of the five points bands, blank dots and split dots for double gameweeks. On phones, List places availability flags beside player names. Side-by-side List tables give Bench and Reserves extra room for names and opponents.
 
 ## UI Requirements
 

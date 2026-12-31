@@ -283,7 +283,7 @@ test('custom theme chooser remains in the viewport in portrait and landscape and
 test('Squad explains form in both views and places availability beside names on phones', async ({ page }, testInfo) => {
   await installLayoutFixtures(page, { apiDelayMs: 0 });
   const mobile = testInfo.project.name === 'chromium-mobile';
-  await setViewport(page, mobile ? 320 : 1280, 800);
+  await setViewport(page, mobile ? 320 : 1100, 800);
   await page.goto('/squad');
 
   const formKey = page.getByText('Form key', { exact: true });
@@ -292,7 +292,8 @@ test('Squad explains form in both views and places availability beside names on 
   await expect(scoreBand).toBeHidden();
   await formKey.click();
   await expect(scoreBand).toBeVisible();
-  await expect(page.getByText('A split dot shows two fixtures in one gameweek.')).toBeVisible();
+  const doubleGameweek = page.getByRole('listitem').filter({ hasText: 'Two fixtures in one gameweek' });
+  await expect(doubleGameweek.locator('.player-card__form-dot--split')).toHaveCSS('background-image', /conic-gradient/);
 
   await page.getByRole('radio', { name: 'View as list' }).click();
   await expect(formKey).toBeVisible();
@@ -313,6 +314,13 @@ test('Squad explains form in both views and places availability beside names on 
     await expect(statusColumn.first()).toBeVisible();
     await expect(player.locator('.squad-page__availability-flag--mobile')).toBeHidden();
     await expect(playerRow.getByRole('cell').last().getByLabel(/75% chance/)).toBeVisible();
+    const bench = page.getByRole('region', { name: 'Bench players table' });
+    const benchPlayer = bench.getByRole('button', { name: 'View Calvert-Lewin details' });
+    for (const selector of ['.player-card__name', '.player-card__opponent']) {
+      const label = benchPlayer.locator(selector);
+      await expect(label).toBeVisible();
+      expect(await label.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    }
   }
 });
 

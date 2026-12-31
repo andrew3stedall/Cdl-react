@@ -515,8 +515,11 @@
 }
 
 .squad-page__form-key summary {
+  box-sizing: border-box;
   cursor: pointer;
+  min-height: 2rem;
   padding-block: 0.35rem;
+  padding-inline: 0.35rem;
   width: fit-content;
 }
 
@@ -548,6 +551,15 @@
   align-items: center;
   display: flex;
   gap: 0.3rem;
+}
+
+.squad-page .player-card__form-dots i {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 65%, transparent);
+}
+
+.squad-page__form-key .player-card__form-dot--split {
+  --form-first-colour: var(--player-form-colour-2);
+  --form-second-colour: var(--player-form-colour-5);
 }
 
 .squad-page__pitch-shell {
@@ -2948,6 +2960,11 @@
 @media (min-width: 1100px) {
   .squad-page__lineup-tables { align-items: start; display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1.35fr) minmax(24rem, 1fr); grid-template-rows: auto 1fr; }
   .squad-page__list-section:first-child { grid-row: 1 / span 2; }
+  .squad-page__list-section:not(:first-child) col.player { width: 47%; }
+  .squad-page__list-section:not(:first-child) col.form { width: 14%; }
+  .squad-page__list-section:not(:first-child) col.points { width: 12%; }
+  .squad-page__list-section:not(:first-child) col.expected { width: 17%; }
+  .squad-page__list-section:not(:first-child) col.availability { width: 10%; }
 }
 
 .squad-page__pitch-player.is-substitution-source:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

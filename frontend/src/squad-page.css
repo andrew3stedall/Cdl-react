@@ -17,7 +17,7 @@
   --squad-warning-surface: color-mix(in srgb, #f59e0b 26%, var(--card));
   --squad-danger: var(--destructive);
   --squad-pitch: var(--squad-bg);
-  --squad-pitch-line: color-mix(in srgb, var(--foreground) 24%, transparent);
+  --squad-pitch-line: color-mix(in srgb, var(--foreground) 14%, transparent);
   --squad-position-gkp: var(--cdl-position-gkp, #8172a6);
   --squad-position-def: var(--cdl-position-def, #3e927f);
   --squad-position-mid: var(--cdl-position-mid, #397d9b);
@@ -507,6 +507,47 @@
 .squad-page__roster-card {
   min-height: 15.9rem;
   min-width: 0;
+}
+
+.squad-page__form-key {
+  font-size: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.squad-page__form-key summary {
+  cursor: pointer;
+  padding-block: 0.35rem;
+  width: fit-content;
+}
+
+.squad-page__form-key summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.squad-page__form-key > div {
+  background: var(--squad-panel);
+  border: 1px solid var(--squad-border);
+  border-radius: var(--radius);
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.5rem 0.65rem;
+  width: fit-content;
+}
+
+.squad-page__form-key ul {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  justify-content: flex-start;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.squad-page__form-key li {
+  align-items: center;
+  display: flex;
+  gap: 0.3rem;
 }
 
 .squad-page__pitch-shell {
@@ -1183,7 +1224,7 @@
 }
 
 .squad-page__list-table col.player {
-  width: 52%;
+  width: 67%;
 }
 
 .squad-page__list-table col.points {
@@ -1192,10 +1233,6 @@
 
 .squad-page__list-table col.expected {
   width: 20%;
-}
-
-.squad-page__list-table col.availability {
-  width: 15%;
 }
 
 .squad-page__list-table th,
@@ -2862,6 +2899,7 @@
 .player-card__role--vice { background: var(--card); border: 1.5px solid var(--foreground); }
 
 .squad-page__list-table .squad-page__form-cell { display: none; }
+.squad-page__list-table .squad-page__availability-flag--mobile { display: none; }
 @media (min-width: 781px) {
   .squad-page__chip-content { grid-template-rows: auto auto auto; row-gap: 0.15rem; }
   .squad-page__list-table .squad-page__form-cell { display: table-cell; }
@@ -2873,7 +2911,26 @@
   .squad-page__list-table col.availability { width: 16%; }
 }
 @media (max-width: 780px) {
-  .squad-page__list-table col.form { display: none; }
+  .squad-page__list-table col.form,
+  .squad-page__list-table col.availability,
+  .squad-page__list-table .squad-page__availability-cell { display: none; }
+
+  .squad-page__list-table .player-card__name {
+    align-items: center;
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .squad-page__list-table .player-card__name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .squad-page__list-table .squad-page__availability-flag--mobile {
+    display: inline-flex;
+    flex: none;
+  }
 }
 
 .squad-page__alerts { display: flex; gap: 0.5rem; }

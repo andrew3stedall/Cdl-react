@@ -40,9 +40,9 @@ const squadPlayers = lineup.map((player, index) => ({
   selected_by_percent: 12 + index,
   expected_goals: 0.2 + index / 100,
   expected_assists: 0.1 + index / 100,
-  availability_status: 'a',
+  availability_status: index === 2 ? 'd' : index === 3 ? 'i' : 'a',
   availability_news: '',
-  chance_of_playing_next_round: 100,
+  chance_of_playing_next_round: index === 2 ? 75 : index === 3 ? null : 100,
   next_fixture: {
     fixture_id: 'fixture-browser-1',
     gameweek,

@@ -1,4 +1,4 @@
-import { type CSSProperties, type HTMLAttributes } from 'react';
+import { type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 
 import { officialFplShirtUrl } from '../../fpl-shirt-assets';
 import { playerFormColour, type PlayerFormColour } from '../../player-form-colours';
@@ -47,6 +47,7 @@ export type PlayerCardFormPosition = 'below' | 'beside' | 'hidden';
 export interface PlayerCardProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
   player: PlayerCardPlayer;
   layout?: PlayerCardLayout;
+  nameSuffix?: ReactNode;
   size?: PlayerCardSize;
   formPosition?: PlayerCardFormPosition;
   cropShirt?: boolean;
@@ -66,6 +67,7 @@ export function PlayerCard({
   cropShirt,
   formPosition = 'hidden',
   layout = 'list',
+  nameSuffix,
   player,
   points = null,
   pointsMultiplier = null,
@@ -97,6 +99,7 @@ export function PlayerCard({
   return (
     <span aria-label={ariaLabel} className={classes} {...rest}>
       <PlayerToken
+        nameSuffix={nameSuffix}
         points={points}
         pointsMultiplier={pointsMultiplier}
         pointsPlaceholder={pointsPlaceholder}
@@ -136,6 +139,7 @@ export function OpponentFdrBadge({
 }
 
 function PlayerToken({
+  nameSuffix,
   points,
   pointsMultiplier,
   pointsPlaceholder,
@@ -145,6 +149,7 @@ function PlayerToken({
   showOpponent,
   showPositionMarker,
 }: {
+  nameSuffix?: ReactNode;
   points: number | null;
   pointsMultiplier: number | null;
   pointsPlaceholder: string | null;
@@ -165,6 +170,7 @@ function PlayerToken({
   const pointsLabel = hasPoints
     ? `${points}${pointsMultiplier && pointsMultiplier > 1 ? ` points multiplied by ${pointsMultiplier}` : ' fantasy points'}`
     : pointsPlaceholderLabel ?? 'Fantasy points pending';
+  const displayName = row ? player.displayName : shortPlayerName(player.displayName);
 
   return (
     <span className={`player-card__token${showOpponent ? ' player-card__token--with-opponent' : ''}${positionClass}`}>
@@ -173,7 +179,9 @@ function PlayerToken({
         <TeamShirt large team={player.team} />
       </span>
       {pointsDisplay !== null && pointsDisplay !== undefined ? <strong aria-label={pointsLabel} className={hasPoints ? 'player-card__points' : 'player-card__points-placeholder'}>{pointsDisplay}</strong> : null}
-      <strong className="player-card__name">{row ? player.displayName : shortPlayerName(player.displayName)}</strong>
+      <strong className="player-card__name">
+        {nameSuffix ? <><span className="player-card__name-text">{displayName}</span>{nameSuffix}</> : displayName}
+      </strong>
       {row ? <small className="player-card__meta">{[player.position ? normalizePosition(player.position) : null, player.team].filter(Boolean).join(' · ')}</small> : null}
       {showOpponent ? (
         <small

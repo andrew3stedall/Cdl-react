@@ -1071,6 +1071,7 @@ export function SquadPage({
       ) : null}
 
       <section className="squad-page__roster-card" hidden={loadFailed && squadPlayers.length === 0}>
+        {!loading && !squadEmpty && !substitutionSource ? <SquadFormKey /> : null}
         {loading ? (
           <SquadLoadingState view={squadView} />
         ) : squadEmpty ? (
@@ -1258,6 +1259,26 @@ function SquadLoadingState({ view }: { view: SquadView }) {
         <span /><span /><span />
       </div>
     </div>
+  );
+}
+
+function SquadFormKey() {
+  const scoreBands = ['0 or less', '1–2', '3–4', '5–6', '7+'];
+
+  return (
+    <details className="squad-page__form-key">
+      <summary>Form key</summary>
+      <div>
+        <span>Points per fixture, oldest first</span>
+        <ul className="player-card__form-dots" role="list">
+          {scoreBands.map((label, index) => (
+            <li key={label}><i aria-hidden="true" className={`player-card__form-dot--colour-${index + 1}`} />{label}</li>
+          ))}
+          <li><i aria-hidden="true" className="player-card__form-dot--empty" />No recorded minutes</li>
+        </ul>
+        <span>A split dot shows two fixtures in one gameweek.</span>
+      </div>
+    </details>
   );
 }
 
@@ -1549,7 +1570,7 @@ function SquadList({
                   <TableHead className="squad-page__form-cell">Last 5</TableHead>
                   <TableHead>Pts</TableHead>
                   <TableHead>xG / xA</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead className="squad-page__availability-cell">Status</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
                   {group.players.map((player, index, sortedPlayers) => {
@@ -1580,13 +1601,13 @@ function SquadList({
                           type="button"
                         >
                           {group.slot === 'bench' && player.slotOrder !== undefined ? <span aria-hidden="true" className="squad-page__row-order">{player.slotOrder === 0 ? 'GK' : player.slotOrder}</span> : null}
-                          <PlayerIdentity circle player={player} />
+                          <PlayerIdentity circle nameSuffix={<AvailabilityFlag mobile player={player} />} player={player} />
                         </button>
                       </TableCell>
                       <TableCell className="squad-page__form-cell"><FormDots history={toPlayerCardFormHistory(player.formHistory)} /></TableCell>
                       <TableCell><strong>{formatInteger(player.points)}</strong></TableCell>
                       <TableCell><span className="squad-page__expected"><span>{formatMetric(player.xg)}</span><span>{formatMetric(player.xa)}</span></span></TableCell>
-                      <TableCell><AvailabilityFlag inline player={player} /></TableCell>
+                      <TableCell className="squad-page__availability-cell"><AvailabilityFlag player={player} /></TableCell>
                     </TableRow>
                     );
                   })}
@@ -1757,8 +1778,8 @@ function PlayerComparisonMetrics({ player }: { player: PlayerView }) {
   return <div className="squad-page__compare-metrics"><Metric label="Points" value={formatInteger(player.points)} /><Metric label="Form" value={formatMetric(player.form)} /><Metric placeholder={player.xg === null} label="xG" value={formatMetric(player.xg)} /><Metric placeholder={player.xa === null} label="xA" value={formatMetric(player.xa)} /></div>;
 }
 
-function PlayerIdentity({ circle = false, large = false, player, showForm = false, showMeta = true }: { circle?: boolean; large?: boolean; player: PlayerView; showForm?: boolean; showMeta?: boolean }) {
-  return <PlayerCard className="squad-page__shared-player-card" formPosition={circle || showForm ? 'beside' : 'hidden'} layout="list" player={toPlayerCardPlayer(player)} row showOpponent={showMeta} size={circle ? 'sm' : large ? 'md' : 'xs'} />;
+function PlayerIdentity({ circle = false, large = false, nameSuffix, player, showForm = false, showMeta = true }: { circle?: boolean; large?: boolean; nameSuffix?: ReactNode; player: PlayerView; showForm?: boolean; showMeta?: boolean }) {
+  return <PlayerCard className="squad-page__shared-player-card" formPosition={circle || showForm ? 'beside' : 'hidden'} layout="list" nameSuffix={nameSuffix} player={toPlayerCardPlayer(player)} row showOpponent={showMeta} size={circle ? 'sm' : large ? 'md' : 'xs'} />;
 }
 
 function toPlayerCardPlayer(player: PlayerView): PlayerCardPlayer {
@@ -1786,7 +1807,7 @@ function FixtureLabels({ player }: { player: PlayerView }) {
   return <>{player.nextFixtures.map((fixture) => <span className={fixtureOpponentClassName(fixture.difficulty)} key={fixture.fixture_id} title={fixtureDifficultyTitle(fixture.difficulty)}>{formatOpponentFixtureLabel(fixture.opponent.short_name ?? fixture.opponent.name, fixture.is_home)}</span>)}</>;
 }
 
-function AvailabilityFlag({ inline = false, player }: { inline?: boolean; player: PlayerView }) {
+function AvailabilityFlag({ mobile = false, player }: { mobile?: boolean; player: PlayerView }) {
   const issue = getAvailabilityIssue({
     availability: player.availability,
     chance_of_playing_next_round: player.chanceOfPlaying,
@@ -1794,7 +1815,7 @@ function AvailabilityFlag({ inline = false, player }: { inline?: boolean; player
   if (!issue) return null;
   const Icon = issue.severity === 'critical' ? CircleX : CircleAlert;
   const chance = availabilityChance(player.chanceOfPlaying);
-  return <span aria-label={`Availability: ${issue.label}`} className={`squad-page__availability-flag ${issue.severity} ${inline ? 'inline' : ''}`} title={`Availability: ${issue.label}`}>{chance !== null ? <span aria-hidden="true" className="squad-page__availability-chance">{chance}</span> : <Icon aria-hidden="true" size={13} />}</span>;
+  return <span aria-hidden={mobile || undefined} aria-label={mobile ? undefined : `Availability: ${issue.label}`} className={`squad-page__availability-flag ${issue.severity} inline${mobile ? ' squad-page__availability-flag--mobile' : ''}`} title={`Availability: ${issue.label}`}>{chance !== null ? <span aria-hidden="true" className="squad-page__availability-chance">{chance}</span> : <Icon aria-hidden="true" size={13} />}</span>;
 }
 
 function Metric({ dots = false, label, placeholder = false, value }: { dots?: boolean; label: string; placeholder?: boolean; value: string }) {

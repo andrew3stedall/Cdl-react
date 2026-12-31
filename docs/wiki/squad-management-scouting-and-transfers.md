@@ -19,6 +19,10 @@ Issue #5 adds an authenticated squad management workspace for squad summary, pla
 
 ### Squad summary
 
+Open **Form key** above the lineup to read the recent-form dots in Pitch or
+List. Mobile List shows availability flags next to player names. Desktop
+List shows these flags in the Status column.
+
 ```http
 GET /api/squad/summary
 ```

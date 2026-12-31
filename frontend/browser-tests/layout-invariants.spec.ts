@@ -280,6 +280,42 @@ test('custom theme chooser remains in the viewport in portrait and landscape and
   }
 });
 
+test('Squad explains form in both views and places availability beside names on phones', async ({ page }, testInfo) => {
+  await installLayoutFixtures(page, { apiDelayMs: 0 });
+  const mobile = testInfo.project.name === 'chromium-mobile';
+  await setViewport(page, mobile ? 320 : 1280, 800);
+  await page.goto('/squad');
+
+  const formKey = page.getByText('Form key', { exact: true });
+  const scoreBand = page.getByText('7+', { exact: true });
+  await expect(formKey).toBeVisible();
+  await expect(scoreBand).toBeHidden();
+  await formKey.click();
+  await expect(scoreBand).toBeVisible();
+  await expect(page.getByText('A split dot shows two fixtures in one gameweek.')).toBeVisible();
+
+  await page.getByRole('radio', { name: 'View as list' }).click();
+  await expect(formKey).toBeVisible();
+  const player = page.getByRole('button', { name: 'View Fixture Player 3 details' });
+  const playerRow = page.getByRole('row').filter({ has: player });
+  const statusColumn = page.getByRole('columnheader', { name: 'Status', exact: true });
+  await expect(player).toHaveAccessibleDescription(/Doubtful.*75% chance/);
+  if (mobile) {
+    await expect(statusColumn).toHaveCount(0);
+    const name = await bounds(player.getByText('Fixture Player 3', { exact: true }));
+    const flag = await bounds(player.locator('.squad-page__availability-flag--mobile'));
+    const cell = await bounds(playerRow.getByRole('cell').first());
+    expect(flag.x).toBeGreaterThanOrEqual(name.x + name.width);
+    expect(flag.x + flag.width).toBeLessThanOrEqual(cell.x + cell.width);
+    expect(Math.abs(flag.y + flag.height / 2 - (name.y + name.height / 2))).toBeLessThanOrEqual(1);
+    await expect(page.getByRole('button', { name: 'View Fixture Player 4 details' }).locator('.squad-page__availability-flag--mobile svg')).toBeVisible();
+  } else {
+    await expect(statusColumn.first()).toBeVisible();
+    await expect(player.locator('.squad-page__availability-flag--mobile')).toBeHidden();
+    await expect(playerRow.getByRole('cell').last().getByLabel(/75% chance/)).toBeVisible();
+  }
+});
+
 test('primary headers and essential player values remain legible at 200% text scaling', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === 'chromium-desktop', 'Text zoom coverage uses the mobile browser viewport.');
   await installLayoutFixtures(page, { apiDelayMs: 0 });

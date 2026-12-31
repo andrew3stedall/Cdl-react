@@ -594,6 +594,7 @@ export function MarketPage({ currentPath, onNavigate, preset, session }: MarketP
           </PageHeroControls>
         )}
         actionsLabel="Market utilities"
+        actionsRow
         onNavigate={onNavigate}
         title="Market"
         titleId="market-page-title"

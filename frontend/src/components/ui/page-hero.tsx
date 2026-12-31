@@ -13,15 +13,17 @@ export interface PageHeroViewOption {
 interface PageHeroProps {
   actions: ReactNode;
   actionsLabel: string;
+  /** Puts the actions on their own full-width row at phone widths. */
+  actionsRow?: boolean;
   context?: ReactNode;
   onNavigate?: (href: string) => void;
   title: string;
   titleId: string;
 }
 
-export function PageHero({ actions, actionsLabel, context, title, titleId }: PageHeroProps) {
+export function PageHero({ actions, actionsLabel, actionsRow = false, context, title, titleId }: PageHeroProps) {
   return (
-    <header className="cdl-page-hero" data-page-hero="shared">
+    <header className="cdl-page-hero" data-actions-row={actionsRow || undefined} data-page-hero="shared">
       <div className="cdl-page-hero__brand-lockup">
         <span aria-hidden="true" className="cdl-page-hero__brand-mark"><Shield size={25} /></span>
         <div className="cdl-page-hero__copy">

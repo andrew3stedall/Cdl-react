@@ -79,7 +79,7 @@
     width: 100%;
   }
 
-  .shell-main .cdl-page-hero {
+  .shell-main .cdl-page-hero:not([data-actions-row]) {
     padding: 0;
   }
 
@@ -154,4 +154,23 @@
 @media (max-width: 520px) {
   .cdl-page-hero__brand-lockup { flex: 0 1000 auto; min-width: min-content; }
   .shell-main .cdl-page-hero h1 { min-width: min-content; overflow-wrap: break-word; }
+}
+
+/* Pages with many view controls give them a full row under the title. */
+@media (max-width: 520px) {
+  .cdl-page-hero[data-actions-row] {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.6rem;
+    justify-content: flex-start;
+    padding-top: 0.35rem;
+  }
+
+  .cdl-page-hero[data-actions-row] :is(.cdl-page-hero__brand-lockup, .cdl-page-hero__actions) { flex: 0 0 auto; }
+  .cdl-page-hero[data-actions-row] :is(.cdl-page-hero__controls, .cdl-page-hero__view-toggle) { flex: 1 1 auto; }
+
+  .cdl-page-hero[data-actions-row] .cdl-page-hero__view-toggle button {
+    font-size: 0.7rem;
+    letter-spacing: 0;
+  }
 }

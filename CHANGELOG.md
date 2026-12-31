@@ -1,5 +1,6 @@
 ## Unreleased
 - Overall design pass from a five-round UX council review: labelled view switches, one shared tab strip, a Desk that leads with the manager's own fixture and tasks, ranked standings with W/D/L form in result colours, labelled Squad chips, team selects in Market scouting, clearer loading/error states with Retry, stronger contrast, restored focus outlines and focus-contained player dialogs.
+- Market's five tabs have their own full-width row under the title on phones.
 - Sign out is available from Profile on phones and tablets, where the shell account menu is hidden.
 - Accepting or rejecting a trade and agreeing to a loan now ask for confirmation. Trades show what each side gets and gives.
 - Live draft: auto-pick asks for confirmation, a failed load shows Retry instead of "no draft room", and a failed pick keeps its confirmation open with the error.

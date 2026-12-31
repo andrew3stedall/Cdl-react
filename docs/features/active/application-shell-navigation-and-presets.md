@@ -113,7 +113,7 @@ The obsolete Squad and League hero selectors and their mobile overrides have bee
 ## UX council follow-up (December 2026)
 
 - View switches show a text label under or beside each icon; page sub-views use the shared `.cdl-tabs` strip.
-- Phone headers show the page title only; the brand mark and name appear from 521px up.
+- Phone headers show the page title only; the brand mark and name appear from 521px up. View controls share the title line, except Market, whose five tabs take a full row below it (`PageHero` `actionsRow`).
 - `/rules` highlights League and `/analytics` highlights Desk in the primary navigation.
 - Pages own their `<main>` landmark and the skip link targets `#main-content`.
 - Position, result and link text use contrast-checked text tokens derived from the configured palettes; palettes stay user-configurable.

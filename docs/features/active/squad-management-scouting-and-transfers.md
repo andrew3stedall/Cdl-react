@@ -79,8 +79,8 @@ than during first paint.
 - Loading, empty, error, and success states.
 - Draw wins load with the Squad page and show an alert until they are staged. Removals are blocked while the lineup is unsaved.
 - Squad Changes stages removals from a searchable picker and blocks review until additions and removals balance.
-- Pitch and List share a keyboard-dismissible form key with examples of the five points bands, blank dots and split dots for double gameweeks. Mark height helps distinguish the points bands. On phones, List places availability flags beside player names. Side-by-side List tables give Bench and Reserves extra room for names and opponents.
-- Swap and unsaved-lineup controls sit above the roster. The swap review identifies saving the lineup as the final step.
+- The header's keyboard-dismissible form key explains points bands, mark height, split marks for double gameweeks and fixture case. On phones, List places availability flags beside player names. Side-by-side List tables give Bench and Reserves extra room for names and opponents.
+- Swap and unsaved-lineup controls sit above the roster and dock below the desktop header when scrolling. Swap mode keeps the roster in view, and its review identifies saving the lineup as the final step.
 
 ## UI Requirements
 

@@ -297,6 +297,10 @@ test('Squad explains form in both views and places availability beside names on 
   await expect(scoreBand).toBeVisible();
   const doubleGameweek = formPanel.getByRole('listitem').filter({ hasText: 'Two fixtures in one gameweek' });
   await expect(doubleGameweek.locator('.player-card__form-dot--split')).toHaveCSS('background-image', /conic-gradient/);
+  const bands = await formPanel.locator('i[class*="form-dot--colour-"]').evaluateAll((marks) => (
+    marks.map((mark) => mark.getBoundingClientRect().height)
+  ));
+  expect(bands.every((height, index) => index === 0 || height - bands[index - 1] >= 2)).toBe(true);
   expectBoundsStable(pitchBefore, await bounds(pitch), 'Pitch with form key open');
   await page.keyboard.press('Escape');
   await expect(formPanel).toBeHidden();
@@ -329,6 +333,16 @@ test('Squad explains form in both views and places availability beside names on 
       await expect(label).toBeVisible();
       expect(await label.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
     }
+    await player.click();
+    await page.getByRole('button', { name: 'Captain', exact: true }).click();
+    const saveBar = page.getByRole('region', { name: 'Lineup changes' });
+    const shellHeader = page.locator('.shell-header');
+    await expect(saveBar).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 1000));
+    await expect.poll(async () => {
+      const [saved, header] = await Promise.all([bounds(saveBar), bounds(shellHeader)]);
+      return saved.y - (header.y + header.height);
+    }).toBeGreaterThanOrEqual(0);
   }
 });
 

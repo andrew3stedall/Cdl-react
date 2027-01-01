@@ -1,4 +1,5 @@
 ## Unreleased
+- Put the Squad form key beside the view switch, make form mark heights easier to distinguish, and keep sticky lineup controls below the desktop header.
 - Keep Squad's swap and save controls above the lineup, open the form key without shifting the pitch, and give desktop bench names room to wrap.
 - Give Bench and Reserves more room for names in the desktop Squad list, and add clearer dot outlines and a split-dot example to the form key.
 - Add a form-dot key to Squad, soften the pitch markings, and show availability beside player names in the phone list.

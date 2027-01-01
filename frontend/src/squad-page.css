@@ -512,7 +512,12 @@
 .squad-page__form-key-trigger.ui-button {
   font-size: 0.75rem;
   min-height: 2.75rem;
-  margin-bottom: 0.15rem;
+  min-width: 2.75rem;
+}
+
+@media (max-width: 550px) {
+  .squad-page__form-key-trigger.ui-button { padding: 0; }
+  .squad-page__form-key-trigger span { display: none; }
 }
 
 .squad-page__form-key {
@@ -520,6 +525,7 @@
   background: var(--popover);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: 0 0.45rem 1.2rem rgb(0 5 10 / 0.25);
   color: var(--popover-foreground);
   display: grid;
   font-size: 0.75rem;
@@ -555,15 +561,26 @@
   gap: 0.3rem;
 }
 
-:is(.squad-page, .squad-page__form-key) .player-card__form-dots i {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 65%, transparent);
+:is(.squad-page, .squad-page__form-key) .player-card__form-dots {
+  align-items: flex-end;
+  min-height: 0.92rem;
 }
 
-:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-1 { height: 0.25rem; }
+:is(.squad-page, .squad-page__form-key) .player-card__form-dots i {
+  border-radius: 0.16rem;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 65%, transparent);
+  width: 0.38rem;
+}
+
+:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-1 { height: 0.2rem; }
 :is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-2 { height: 0.34rem; }
-:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-3 { height: 0.43rem; }
-:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-4 { height: 0.52rem; }
-:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-5 { height: 0.61rem; }
+:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-3 { height: 0.48rem; }
+:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-4 { height: 0.64rem; }
+:is(.squad-page, .squad-page__form-key) .player-card__form-dot--colour-5 { height: 0.82rem; }
+:is(.squad-page, .squad-page__form-key) .player-card__form-dot--empty {
+  --player-form-empty: transparent;
+  height: 0.2rem;
+}
 
 .squad-page__form-key .player-card__form-dot--split {
   --form-first-colour: var(--player-form-colour-2);
@@ -2727,6 +2744,14 @@
 
 .squad-page__substitution-mode,
 .squad-page__save-bar { top: 0.5rem; }
+.squad-page:has(.squad-page__substitution-mode) :is(.squad-page__matchweek, .squad-page__alerts) { display: none; }
+@media (min-width: 901px) {
+  .squad-page__substitution-mode,
+  .squad-page__save-bar { top: 4rem; }
+
+  .squad-page:has(:is(.squad-page__save-bar, .squad-page__substitution-mode))
+    :is(.squad-page__pitch-player, .squad-page__player-row) { scroll-margin-top: 8.5rem; }
+}
 .squad-page__substitution-mode > svg { color: var(--squad-accent-text); flex: 0 0 auto; }
 .squad-page__substitution-mode p,
 .squad-page__save-bar p { display: grid; flex: 1 1 auto; font-size: 0.875rem; margin: 0; min-width: 0; }
@@ -2751,7 +2776,6 @@
 }
 .squad-page__pitch-player.is-substitution-source::after { border-color: var(--squad-accent); border-style: dashed; }
 .squad-page__bench .squad-page__pitch-player::after { left: -0.1rem; right: -0.1rem; }
-.squad-page__bench .is-substitution-candidate .player-card__name { left: 0; letter-spacing: -0.065em; right: 0; }
 .squad-page__swap-mark {
   align-items: center;
   background: var(--primary);
@@ -2770,7 +2794,7 @@
 .squad-page__pitch-shell .player-card { --player-card-opponent-height: 0.85rem; --player-card-opponent-top: 79%; }
 .squad-page__pitch-shell .player-card__name { font-size: 0.75rem; font-weight: 650; line-height: 1.25; top: 70%; }
 .squad-page__pitch-shell .player-card__opponents { font-size: 0.6875rem; }
-.squad-page__bench .player-card__name { font-size: 0.6875rem; left: -0.25rem; letter-spacing: -0.045em; right: -0.25rem; }
+.squad-page__bench .player-card__name { font-size: 0.6875rem; left: 0; padding-inline: 0.1rem; right: 0; }
 .squad-page__bench .squad-page__pitch-player::before,
 .squad-page__reserves .squad-page__pitch-player::before { background: transparent; }
 .squad-page__reserves .player-card__name { left: -0.7rem; right: -0.7rem; }
@@ -2874,7 +2898,6 @@
   .squad-page .squad-page__matchweek-controls { background: transparent; border: 0; padding: 0; }
   .squad-page__pitch { height: 24.5rem; }
   .squad-page__pitch-row:not(:has(> :nth-child(5))) { gap: 0.8rem; }
-  .squad-page:has(.squad-page__substitution-mode) :is(.squad-page__matchweek, .squad-page__alerts) { display: none; }
   .squad-page__drawer { min-height: 70dvh; }
   .squad-page__drawer--profile.ui-modal--drawer.ui-modal { height: 92dvh; }
   .squad-page__change-player { grid-template-columns: minmax(0, 1fr) auto; }
@@ -2897,8 +2920,12 @@
   .squad-page__pitch-shell .player-card__opponents { font-size: 0.75rem; }
   .squad-page__pitch-player.compact { flex: none; height: auto; max-width: 5.4rem; width: 100%; }
   .squad-page__reserves .player-card__name { font-size: 0.75rem; }
-  .squad-page__bench .player-card__name { font-size: 0.6875rem; }
+  .squad-page__bench .player-card__name { font-size: 0.75rem; }
   .squad-page__pitch-shell .compact .player-card__opponents { font-size: 0.6875rem; }
+}
+
+@media (min-width: 1280px) {
+  .squad-page__pitch-shell { grid-template-columns: minmax(0, 1.6fr) minmax(22rem, 1fr); }
 }
 
 .squad-page__change-required { color: var(--squad-text); font-size: 0.8rem; font-weight: 650; margin: 0; }

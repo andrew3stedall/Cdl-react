@@ -3,9 +3,9 @@ import { flushSync } from 'react-dom';
 import {
   ArrowRightLeft,
   CalendarClock,
+  ChartNoAxesColumnIncreasing,
   ChevronDown,
   CircleAlert,
-  CircleHelp,
   CircleX,
   CirclePlus,
   List,
@@ -997,6 +997,7 @@ export function SquadPage({
               ]}
               value={squadView}
             />
+            {!loading && !squadEmpty && !substitutionSource ? <SquadFormKey /> : null}
           </PageHeroControls>
         )}
         actionsLabel="Squad utilities"
@@ -1090,7 +1091,6 @@ export function SquadPage({
       ) : null}
 
       <section className="squad-page__roster-card" hidden={loadFailed && squadPlayers.length === 0}>
-        {!loading && !squadEmpty && !substitutionSource ? <SquadFormKey /> : null}
         {loading ? (
           <SquadLoadingState view={squadView} />
         ) : squadEmpty ? (
@@ -1269,17 +1269,19 @@ function SquadFormKey() {
 
   return (
     <Popover>
-      <PopoverTrigger className="squad-page__form-key-trigger ui-button ui-button-ghost">
-        <CircleHelp aria-hidden="true" size={15} /> Form key
+      <PopoverTrigger aria-label="Form key" className="squad-page__form-key-trigger ui-button ui-button-ghost">
+        <ChartNoAxesColumnIncreasing aria-hidden="true" size={17} />
+        <span>Form key</span>
       </PopoverTrigger>
-      <PopoverContent align="start" className="squad-page__form-key" sideOffset={4}>
+      <PopoverContent align="end" className="squad-page__form-key" sideOffset={6}>
         <header>
           <PopoverTitle>Form key</PopoverTitle>
           <PopoverClose aria-label="Close form key" className="squad-page__icon-button">
             <X aria-hidden="true" size={16} />
           </PopoverClose>
         </header>
-        <span>Last 5 gameweeks · oldest first · points per fixture</span>
+        <span>Last 5 gameweeks · oldest first</span>
+        <span>Taller marks · more points per fixture</span>
         <ul className="player-card__form-dots" role="list">
           {scoreBands.map((label, index) => (
             <li key={label}><i aria-hidden="true" className={`player-card__form-dot--colour-${index + 1}`} />{label}</li>

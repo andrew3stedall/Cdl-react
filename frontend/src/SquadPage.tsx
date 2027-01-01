@@ -997,7 +997,7 @@ export function SquadPage({
               ]}
               value={squadView}
             />
-            {!loading && !squadEmpty && !substitutionSource ? <SquadFormKey /> : null}
+            {!loading && !squadEmpty ? <SquadFormKey disabled={Boolean(substitutionSource)} /> : null}
           </PageHeroControls>
         )}
         actionsLabel="Squad utilities"
@@ -1064,7 +1064,7 @@ export function SquadPage({
         </p>
       ) : null}
 
-      {saveBarOpen && !substitutionSource ? (
+      {saveBarOpen ? (
         <section aria-label="Lineup changes" className="squad-page__save-bar">
           <p>
             <strong>{lineupDirty ? 'Unsaved lineup' : 'Lineup saved'}</strong>
@@ -1264,14 +1264,14 @@ function SquadLoadingState({ view }: { view: SquadView }) {
   );
 }
 
-function SquadFormKey() {
+function SquadFormKey({ disabled }: { disabled: boolean }) {
   const scoreBands = ['0 or less', '1–2', '3–4', '5–6', '7+'];
 
   return (
     <Popover>
-      <PopoverTrigger aria-label="Form key" className="squad-page__form-key-trigger ui-button ui-button-ghost">
+      <PopoverTrigger aria-label="Form key" className="squad-page__form-key-trigger ui-button ui-button-ghost" disabled={disabled}>
         <ChartNoAxesColumnIncreasing aria-hidden="true" size={17} />
-        <span>Form key</span>
+        <span>Form</span>
       </PopoverTrigger>
       <PopoverContent align="end" className="squad-page__form-key" sideOffset={6}>
         <header>

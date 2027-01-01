@@ -516,8 +516,15 @@
 }
 
 @media (max-width: 550px) {
-  .squad-page__form-key-trigger.ui-button { padding: 0; }
-  .squad-page__form-key-trigger span { display: none; }
+  .cdl-page-hero__controls > .squad-page__form-key-trigger[aria-label] {
+    flex-direction: column;
+    font-size: 0.65rem;
+    gap: 0.15rem;
+    min-height: 3rem;
+    min-width: 2.75rem;
+    padding: 0.2rem;
+    width: auto;
+  }
 }
 
 .squad-page__form-key {
@@ -2689,6 +2696,7 @@
 .squad-page__player-row-identity { background: transparent; border: 0; color: inherit; cursor: inherit; font: inherit; padding: 0; text-align: left; width: 100%; }
 .squad-page__player-row-identity:disabled { opacity: 1; }
 .squad-page__player-row:has(.squad-page__player-row-identity:focus-visible) { outline: 2px solid var(--ring); outline-offset: -2px; }
+.squad-page__player-row.is-substitution-candidate:has(.squad-page__player-row-identity:focus-visible) { outline-color: var(--foreground); }
 .squad-page__player-row-identity:focus-visible { outline: none; }
 
 .squad-page__matchweek { display: grid; gap: inherit; min-width: 0; }
@@ -2775,7 +2783,13 @@
   position: absolute;
 }
 .squad-page__pitch-player.is-substitution-source::after { border-color: var(--squad-accent); border-style: dashed; }
-.squad-page__bench .squad-page__pitch-player::after { left: -0.1rem; right: -0.1rem; }
+.squad-page__pitch-player.compact::after { bottom: -1.1rem; }
+.squad-page__pitch-player.is-substitution-candidate:focus-visible { outline: none; z-index: 2; }
+.squad-page__pitch-player.is-substitution-candidate:focus-visible::after {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+:is(.squad-page__bench, .squad-page__reserves):has(.is-substitution-candidate) { padding-bottom: 1.15rem; }
 .squad-page__swap-mark {
   align-items: center;
   background: var(--primary);
@@ -3008,5 +3022,3 @@
   .squad-page__pitch-shell .squad-page__change-badge { grid-column: 1; grid-row: 2; justify-self: start; margin-left: 2.6rem; }
   .squad-page__pitch-shell .squad-page__change-player .ui-button { grid-column: 2; grid-row: 1 / span 2; }
 }
-
-.squad-page__pitch-player.is-substitution-source:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

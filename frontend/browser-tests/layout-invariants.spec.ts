@@ -292,6 +292,7 @@ test('Squad explains form in both views and places availability beside names on 
   const pitch = page.getByRole('region', { name: 'Squad pitch' });
   const pitchBefore = await bounds(pitch);
   await expect(formKey).toBeVisible();
+  await expect(formKey.getByText('Form', { exact: true })).toBeVisible();
   await expect(scoreBand).toBeHidden();
   await formKey.click();
   await expect(scoreBand).toBeVisible();
@@ -305,6 +306,16 @@ test('Squad explains form in both views and places availability beside names on 
   await page.keyboard.press('Escape');
   await expect(formPanel).toBeHidden();
   await expect(formKey).toBeFocused();
+
+  await pitch.getByRole('button', { name: 'View Fixture Player 11 details' }).press('Enter');
+  await page.getByRole('button', { name: 'Sub', exact: true }).press('Enter');
+  await expect(formKey).toBeDisabled();
+  const focusedCandidate = pitch.locator('.is-substitution-candidate:focus-visible');
+  await expect(focusedCandidate).toBeFocused();
+  await expect(focusedCandidate).toHaveCSS('outline-style', 'none');
+  expect(await focusedCandidate.evaluate((element) => getComputedStyle(element, '::after').outlineWidth)).toBe('2px');
+  await page.getByRole('button', { name: 'Cancel substitution', exact: true }).click();
+  await expect(formKey).toBeEnabled();
 
   await page.getByRole('radio', { name: 'View as list' }).click();
   await expect(formKey).toBeVisible();

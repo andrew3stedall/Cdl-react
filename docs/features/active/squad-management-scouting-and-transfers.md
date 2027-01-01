@@ -80,7 +80,7 @@ than during first paint.
 - Draw wins load with the Squad page and show an alert until they are staged. Removals are blocked while the lineup is unsaved.
 - Squad Changes stages removals from a searchable picker and blocks review until additions and removals balance.
 - The header's keyboard-dismissible form key explains points bands, mark height, split marks for double gameweeks and fixture case. On phones, List places availability flags beside player names. Side-by-side List tables give Bench and Reserves extra room for names and opponents.
-- Swap and unsaved-lineup controls sit above the roster and dock below the desktop header when scrolling. Swap mode keeps the roster in view, and its review identifies saving the lineup as the final step.
+- Swap and unsaved-lineup controls sit above the roster and dock below the desktop header when scrolling. Swap mode keeps the roster in view with a distinct keyboard focus indicator on eligible players. The review identifies saving the lineup as the final step.
 
 ## UI Requirements
 

@@ -1,6 +1,6 @@
 .login-screen {
   --login-accent: var(--primary);
-  --login-accent-strong: var(--primary);
+  --login-accent-strong: var(--theme-primary-text, var(--primary));
   --login-bg: var(--background);
   --login-panel: var(--card);
   --login-border: var(--border);
@@ -393,3 +393,12 @@
     transition: none;
   }
 }
+
+.login-screen { overflow: auto; }
+.login-field-redesigned .login-input-shell input { flex: 1; min-width: 0; }
+
+.login-input-shell:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+[data-theme-mode='dark'] .login-provider-button-apple { background: #fff; border-color: #fff; color: #000; }
+
+.login-password-toggle { min-height: 2.75rem; min-width: 2.75rem; }
+.login-retry { min-height: 2.75rem; }

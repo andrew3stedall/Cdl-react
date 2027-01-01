@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { Card } from './components/ui/card';
 import { PageHero } from './components/ui/page-hero';
+import { StatusCard } from './components/ui/status-card';
 import { Select } from './components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './components/ui/table';
 import { SortableTableHead, useSortedRows } from './components/ui/sortable-table';
@@ -32,6 +33,7 @@ interface FixtureDifficultyPageProps {
 export function FixtureDifficultyPage({ fdrClient = defaultFdrClient, onNavigate }: FixtureDifficultyPageProps) {
   const [data, setData] = useState<FdrCombinedResponse | null>(null);
   const [filters, setFilters] = useState<FdrFilters>(defaultFilters);
+  const [reloadKey, setReloadKey] = useState(0);
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
 
   useEffect(() => {
@@ -57,7 +59,7 @@ export function FixtureDifficultyPage({ fdrClient = defaultFdrClient, onNavigate
     return () => {
       isActive = false;
     };
-  }, [fdrClient, filters]);
+  }, [fdrClient, filters, reloadKey]);
 
   const availableTeams = data?.attack.availableTeams ?? [];
   const availableGameweeks = data?.attack.availableGameweeks ?? [];
@@ -70,7 +72,7 @@ export function FixtureDifficultyPage({ fdrClient = defaultFdrClient, onNavigate
       <PageHero actions={null} actionsLabel="Page actions" onNavigate={onNavigate} title="Fixture difficulty" titleId="fdr-title" />
 
       {status === 'loading' ? <p role="status">Loading fixture difficulty ratings</p> : null}
-      {status === 'error' ? <p role="alert">Unable to load fixture difficulty ratings.</p> : null}
+      {status === 'error' ? <StatusCard onRetry={() => setReloadKey((key) => key + 1)} title="Unable to load fixture difficulty ratings." /> : null}
 
       <section aria-label="FDR filters" className="fdr-filters">
         <Select
@@ -93,7 +95,7 @@ export function FixtureDifficultyPage({ fdrClient = defaultFdrClient, onNavigate
             label: gameweek.name,
             value: String(gameweek.number),
           }))}
-          value={String(filters.gameweekStart)}
+          value={String((data?.attack.filters ?? filters).gameweekStart)}
         />
         <Select
           label="End gameweek"
@@ -104,7 +106,7 @@ export function FixtureDifficultyPage({ fdrClient = defaultFdrClient, onNavigate
             label: gameweek.name,
             value: String(gameweek.number),
           }))}
-          value={String(filters.gameweekEnd)}
+          value={String((data?.attack.filters ?? filters).gameweekEnd)}
         />
       </section>
 
@@ -122,7 +124,7 @@ export function FixtureDifficultyPage({ fdrClient = defaultFdrClient, onNavigate
 function RatingLegend({ scales }: { scales: FdrScaleStep[] }) {
   return (
     <Card className="fdr-legend" aria-label="FDR rating legend">
-      <h2>Rating scale</h2>
+      <h2 className="sr-only">Rating scale</h2>
       <div className="fdr-legend-items">
         {scales.map((scale) => (
           <span className={`fdr-rating fdr-rating-${scale.rating}`} key={scale.rating}>
@@ -135,7 +137,9 @@ function RatingLegend({ scales }: { scales: FdrScaleStep[] }) {
 }
 
 function FdrTable({ title, response }: { title: string; response: FdrViewResponse }) {
-  const gameweeks = response.availableGameweeks;
+  const { gameweekStart, gameweekEnd } = response.filters;
+  const inRange = response.availableGameweeks.filter(({ number }) => number >= gameweekStart && number <= gameweekEnd);
+  const gameweeks = inRange.length > 0 ? inRange : response.availableGameweeks;
   const { direction, onSort, sortColumn, sortedRows } = useSortedRows(response.rows, (row, column) => {
     if (column === 'team') return row.team.shortName ?? row.team.name;
     if (column === 'average') return row.averageRating;
@@ -146,7 +150,6 @@ function FdrTable({ title, response }: { title: string; response: FdrViewRespons
   return (
     <Card className="fdr-table-card">
       <header>
-        <p className="eyebrow">{response.view}</p>
         <h2>{title}</h2>
       </header>
       <div aria-label={`${title} table`} className="fdr-table-scroll" role="region" tabIndex={0}>

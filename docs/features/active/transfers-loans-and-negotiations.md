@@ -105,3 +105,8 @@ Loan extension and permanent conversion remain unimplemented. The active rules c
 ## Market trade planning
 
 Starting a trade from a Market player opens the same multi-player plan flow with that player preselected under “You request” and their manager fixed as the counterparty. Managers add players from searchable roster results, choose one selected player on each side to compare, and review their latest five fixtures in the same Form & minutes chart used by substitution review. The planner omits the profile's separate Points against chart and submits the selected player ID arrays in one proposal.
+
+## Confirmation steps
+
+- Accepting or rejecting a trade, and agreeing to a loan, take a second confirming tap.
+- Trade rows list what the manager gets and gives.

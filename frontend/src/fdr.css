@@ -28,6 +28,7 @@
 
 .fdr-rating,
 .fdr-cell {
+  align-items: center;
   border: 1px solid var(--cdl-border);
   border-radius: calc(var(--cdl-radius) * 0.75);
   display: inline-flex;
@@ -95,11 +96,11 @@
   color: var(--muted-foreground);
 }
 
-.fdr-rating-1 { background: color-mix(in srgb, var(--cdl-fdr-1) 14%, var(--card)); color: var(--cdl-fdr-1); border-color: var(--cdl-fdr-1); }
-.fdr-rating-2 { background: color-mix(in srgb, var(--cdl-fdr-2) 14%, var(--card)); color: var(--cdl-fdr-2); border-color: var(--cdl-fdr-2); }
-.fdr-rating-3 { background: color-mix(in srgb, var(--cdl-fdr-3) 14%, var(--card)); color: var(--cdl-fdr-3); border-color: var(--cdl-fdr-3); }
-.fdr-rating-4 { background: color-mix(in srgb, var(--cdl-fdr-4) 14%, var(--card)); color: var(--cdl-fdr-4); border-color: var(--cdl-fdr-4); }
-.fdr-rating-5 { background: color-mix(in srgb, var(--cdl-fdr-5) 14%, var(--card)); color: var(--cdl-fdr-5); border-color: var(--cdl-fdr-5); }
+.fdr-rating-1 { background: color-mix(in srgb, var(--cdl-fdr-1) 14%, var(--card)); color: var(--cdl-fdr-text-1, var(--cdl-fdr-1)); border-color: var(--cdl-fdr-1); }
+.fdr-rating-2 { background: color-mix(in srgb, var(--cdl-fdr-2) 14%, var(--card)); color: var(--cdl-fdr-text-2, var(--cdl-fdr-2)); border-color: var(--cdl-fdr-2); }
+.fdr-rating-3 { background: color-mix(in srgb, var(--cdl-fdr-3) 14%, var(--card)); color: var(--cdl-fdr-text-3, var(--cdl-fdr-3)); border-color: var(--cdl-fdr-3); }
+.fdr-rating-4 { background: color-mix(in srgb, var(--cdl-fdr-4) 14%, var(--card)); color: var(--cdl-fdr-text-4, var(--cdl-fdr-4)); border-color: var(--cdl-fdr-4); }
+.fdr-rating-5 { background: color-mix(in srgb, var(--cdl-fdr-5) 14%, var(--card)); color: var(--cdl-fdr-text-5, var(--cdl-fdr-5)); border-color: var(--cdl-fdr-5); }
 
 [data-fdr-display-mode='fill'] .fdr-rating-1 { background: var(--cdl-fdr-fill-1); color: var(--cdl-fdr-fill-foreground-1); }
 [data-fdr-display-mode='fill'] .fdr-rating-2 { background: var(--cdl-fdr-fill-2); color: var(--cdl-fdr-fill-foreground-2); }
@@ -116,3 +117,19 @@
     min-height: 2.8rem;
   }
 }
+
+.fdr-legend { padding-block: 0.6rem; }
+.fdr-legend-items { gap: 0.35rem; }
+.fdr-legend .fdr-rating { font-size: 0.75rem; min-width: 0; }
+
+@media (max-width: 600px) {
+  .fdr-filters { display: grid; gap: 0.6rem; grid-template-columns: 1fr 1fr; padding: 0.75rem; }
+  .fdr-filters > :first-child { grid-column: 1 / -1; }
+  .fdr-legend-items { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .fdr-legend .fdr-rating { font-size: 0.6875rem; line-height: 1.15; padding: 0.3rem 0.2rem; text-align: center; }
+  .fdr-table { min-width: 100%; }
+  .fdr-table th, .fdr-table td { padding: 0.3rem 0.2rem; }
+  .fdr-cell { min-width: 3.1rem; padding-inline: 0.2rem; }
+}
+
+.fdr-table .fdr-team-column { box-shadow: 1px 0 0 var(--cdl-border), 0.5rem 0 0.6rem -0.5rem color-mix(in srgb, var(--foreground) 35%, transparent); }

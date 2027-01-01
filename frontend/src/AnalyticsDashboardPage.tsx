@@ -1,8 +1,10 @@
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { PageHero } from './components/ui/page-hero';
+import { StatusCard } from './components/ui/status-card';
+import { useModalLifecycle } from './components/ui/sheet';
 import { Select } from './components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './components/ui/table';
 import { SortableTableHead, useSortedRows } from './components/ui/sortable-table';
@@ -122,12 +124,7 @@ export function AnalyticsDashboardPage({
 
       {status === 'loading' ? <p role="status">Loading dashboard data</p> : null}
       {status === 'error' ? (
-        <div role="alert">
-          <p>Unable to load analytics dashboard data from the API.</p>
-          <Button onClick={() => setReloadRequest((request) => request + 1)} type="button">
-            Retry dashboard
-          </Button>
-        </div>
+        <StatusCard onRetry={() => setReloadRequest((request) => request + 1)} retryLabel="Retry dashboard" title="Unable to load analytics dashboard data from the API." />
       ) : null}
 
       {config ? (
@@ -162,7 +159,7 @@ export function AnalyticsDashboardPage({
       ) : null}
 
       {drilldown ? (
-        <section aria-label="Drill-down dialog" className="dashboard-drilldown" role="dialog">
+        <DrilldownDialog onClose={() => setDrilldown(null)}>
           <header>
             <h2>{drilldown.title}</h2>
             <Button onClick={() => setDrilldown(null)} type="button" variant="ghost">
@@ -170,10 +167,16 @@ export function AnalyticsDashboardPage({
             </Button>
           </header>
           <DataTable columns={drilldown.columns} rows={drilldown.rows} />
-        </section>
+        </DrilldownDialog>
       ) : null}
     </main>
   );
+}
+
+function DrilldownDialog({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const dialogRef = useRef<HTMLElement>(null);
+  useModalLifecycle(dialogRef, true, onClose);
+  return <section aria-label="Drill-down dialog" aria-modal="true" className="dashboard-drilldown" ref={dialogRef} role="dialog" tabIndex={-1}>{children}</section>;
 }
 
 function DashboardWidget({
@@ -188,9 +191,7 @@ function DashboardWidget({
   return (
     <Card className="dashboard-widget-card">
       <header>
-        <p className="eyebrow">{widget.chartType}</p>
         <h2>{widget.title}</h2>
-        <p>{widget.description}</p>
       </header>
 
       {!query ? <p role="status">Loading widget data</p> : null}
@@ -206,7 +207,7 @@ function DashboardWidget({
       {query && !query.empty && widget.chartType !== 'table' ? (
         <AccessibleChart query={query} onDrilldown={onDrilldown} />
       ) : null}
-      {query && !query.empty ? <DataTable columns={query.columns} rows={query.rows} /> : null}
+      {query && !query.empty && widget.chartType === 'table' ? <DataTable columns={query.columns} rows={query.rows} /> : null}
     </Card>
   );
 }

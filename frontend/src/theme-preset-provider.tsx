@@ -325,8 +325,15 @@ export function ThemePresetProvider({
     root.style.setProperty('--cdl-result-win', resultColours.win);
     root.style.setProperty('--cdl-result-draw', resultColours.draw);
     root.style.setProperty('--cdl-result-loss', resultColours.loss);
+    (['win', 'draw', 'loss'] as const).forEach((result) => {
+      root.style.setProperty(
+        `--cdl-result-${result}-text`,
+        getAccessibleAccentText(resultColours[result], [colors.background, colors.card, colors.surface, colors.secondary], 5.2),
+      );
+    });
     fdrPalette.forEach((color, index) => {
       root.style.setProperty(`--cdl-fdr-${index + 1}`, color);
+      root.style.setProperty(`--cdl-fdr-text-${index + 1}`, getAccessibleAccentText(color, [colors.background, colors.card, colors.surface, colors.secondary], 5.2));
       root.style.setProperty(`--cdl-fdr-fill-${index + 1}`, fdrFillPalette[index]);
       root.style.setProperty(`--cdl-fdr-fill-foreground-${index + 1}`, getFdrFillForeground(fdrFillPalette[index]));
     });
@@ -334,6 +341,12 @@ export function ThemePresetProvider({
     root.style.setProperty('--cdl-position-def', positionPalette.positions.DEF);
     root.style.setProperty('--cdl-position-mid', positionPalette.positions.MID);
     root.style.setProperty('--cdl-position-fwd', positionPalette.positions.FWD);
+    (['GKP', 'DEF', 'MID', 'FWD'] as const).forEach((position) => {
+      root.style.setProperty(
+        `--cdl-position-${position.toLowerCase()}-text`,
+        getAccessibleAccentText(positionPalette.positions[position], [colors.background, colors.card, colors.surface, colors.secondary]),
+      );
+    });
     metricPalette.forEach((color, index) => root.style.setProperty(`--cdl-metric-${index + 1}`, color));
     root.dataset.fdrScale = fdrScale;
     root.dataset.fdrScaleReversed = String(fdrScaleReversed);

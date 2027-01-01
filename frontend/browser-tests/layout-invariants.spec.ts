@@ -30,6 +30,10 @@ function activeHero(page: Page) {
   return page.locator('[data-page-hero="shared"]:visible');
 }
 
+async function hasActionsRow(page: Page) {
+  return (page.viewportSize()?.width ?? 0) <= 520 && await activeHero(page).getAttribute('data-actions-row') !== null;
+}
+
 async function readHeaderBounds(page: Page) {
   return { hero: await bounds(activeHero(page)) };
 }
@@ -37,7 +41,8 @@ async function readHeaderBounds(page: Page) {
 async function expectHeaderDimensions(page: Page, header: Awaited<ReturnType<typeof readHeaderBounds>>, label: string) {
   const rootFontSize = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
   const minimumHeroRem = 4.2;
-  const maximumHeroRem = 5;
+  // Market gives its five view tabs their own row on phones.
+  const maximumHeroRem = await hasActionsRow(page) ? 7 : 5;
   expect(header.hero.height, 'shared PageHero is shorter than its compact shell role').toBeGreaterThanOrEqual(minimumHeroRem * rootFontSize - 1);
   expect(header.hero.height, `${label} PageHero exceeds its compact mobile geometry`).toBeLessThanOrEqual(maximumHeroRem * rootFontSize + 1);
   await expect(page.locator('.global-notifications__button')).toHaveCount(0);
@@ -99,6 +104,8 @@ async function expectModalKeyboardLifecycle(page: Page, dialog: Locator, opener:
 }
 
 test('the four primary route headers stay fixed through real loading, route changes, and browser back', async ({ page }, testInfo) => {
+  // Five full route tours on mobile do not fit the default 30 seconds on a busy runner.
+  test.slow();
   const viewports = testInfo.project.name === 'chromium-desktop'
     ? [{ width: 1280, height: 800 }]
     : [
@@ -171,10 +178,18 @@ test('the four primary route headers stay fixed through real loading, route chan
           bounds(activeHero(routePage).locator('.cdl-page-hero__brand-lockup')),
           bounds(activeHero(routePage).locator('.cdl-page-hero__actions')),
         ]);
-        expect(
-          Math.abs((brandBox.y + brandBox.height / 2) - (actionsBox.y + actionsBox.height / 2)),
-          `${label} title and page controls should share a mobile header line`,
-        ).toBeLessThanOrEqual(4);
+        if (title === 'Market') {
+          expect(actionsBox.y, 'Market tabs should sit on their own row below the title').toBeGreaterThanOrEqual(brandBox.y + brandBox.height);
+          expect(actionsBox.width, 'Market tabs should fill their row').toBeGreaterThanOrEqual(routeHeader.hero.width - 1);
+          const clippedLabels = await activeHero(routePage).locator('.cdl-page-hero__view-toggle button span')
+            .evaluateAll((labels) => labels.filter((item) => item.scrollWidth > item.clientWidth + 1).map((item) => item.textContent));
+          expect(clippedLabels, 'Market tab labels should not be cut off').toEqual([]);
+        } else {
+          expect(
+            Math.abs((brandBox.y + brandBox.height / 2) - (actionsBox.y + actionsBox.height / 2)),
+            `${label} title and page controls should share a mobile header line`,
+          ).toBeLessThanOrEqual(4);
+        }
       }
       const pending = pendingByTitle.get(label);
       expect(pending).toBeDefined();
@@ -491,6 +506,8 @@ test('Market renders distinct empty and failed-read states with recovery control
       await route.fulfill({ status: 503, json: { detail: 'Temporary browser fixture outage.' } });
     });
   }
+  // The first reads may already be persisted; drop them so the reload has to hit the failing API.
+  await page.addInitScript(() => { indexedDB.deleteDatabase('cdl-react-query-cache'); });
   await page.reload();
   await expect(page.locator('.market-page__error')).toContainText('Market data is temporarily unavailable.');
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();

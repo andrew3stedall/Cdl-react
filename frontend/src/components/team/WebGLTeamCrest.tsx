@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { teamCrestAsset, type TeamCrestTeam } from './TeamCrest';
+import { TeamCrest, teamCrestAsset, type TeamCrestTeam } from './TeamCrest';
 
 export function WebGLTeamCrest({ team, accent, className = '' }: { team: TeamCrestTeam; accent: string; className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -27,7 +27,7 @@ export function WebGLTeamCrest({ team, accent, className = '' }: { team: TeamCre
   }, [accent, src, sceneKey]);
 
   return <div aria-hidden="true" className={`webgl-team-crest ${className}`} data-ready={ready}>
-    {src ? <img alt="" className="webgl-team-crest__fallback" src={src} /> : null}
+    {src ? <img alt="" className="webgl-team-crest__fallback" src={src} /> : <TeamCrest className="webgl-team-crest__fallback" team={team} />}
     <canvas className="webgl-team-crest__canvas" key={asset} ref={canvasRef} />
   </div>;
 }

@@ -51,7 +51,6 @@
   background: var(--secondary);
   border-color: var(--border);
   color: var(--theme-primary-text, var(--primary));
-  outline: none;
 }
 
 .global-notifications__icon {
@@ -69,7 +68,7 @@
   border-radius: 999px;
   color: var(--primary-foreground);
   display: inline-flex;
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
   font-weight: 850;
   height: 1rem;
   justify-content: center;
@@ -123,11 +122,11 @@
 
 .global-notifications__item strong {
   color: var(--foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .global-notifications__item span {
   color: var(--muted-foreground);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   line-height: 1.35;
 }

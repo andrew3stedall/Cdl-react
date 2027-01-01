@@ -18,6 +18,7 @@ import {
   LampDesk,
   UserRound,
   X,
+  LogOut,
 } from 'lucide-react';
 
 import { Button } from './components/ui/button';
@@ -75,10 +76,11 @@ import './profile-page.css';
 interface ProfilePageProps {
   currentPath: string;
   onNavigate: (href: string) => void;
+  onSignOut?: () => void;
   session: SessionState;
 }
 
-export function ProfilePage({ currentPath, onNavigate, session }: ProfilePageProps) {
+export function ProfilePage({ currentPath, onNavigate, onSignOut, session }: ProfilePageProps) {
   const {
     attackDirection,
     fdrDisplayMode,
@@ -490,6 +492,7 @@ export function ProfilePage({ currentPath, onNavigate, session }: ProfilePagePro
             value={attackDirection === 'up' ? 'Attack upwards' : 'Attack downwards'}
           />
         </ProfileSettingsGroup>
+        {onSignOut ? <Button className="profile-sign-out" onClick={onSignOut} type="button" variant="secondary"><LogOut aria-hidden="true" size={17} />Sign out</Button> : null}
       </div>
     </main>
   );
@@ -502,7 +505,6 @@ function SettingsPageHeader({ onBack, onNavigate, title }: { onBack: () => void;
         <ArrowLeft aria-hidden="true" size={17} />
         Profile
       </button>
-      <p className="eyebrow">Profile</p>
       <h1 id="account-settings-title">{title}</h1>
     </GlobalPageHeader>
   );
@@ -975,8 +977,7 @@ function AppearanceSettingsCard({
     <Card className="profile-card profile-appearance-card profile-settings-card">
       <div className="profile-card__header">
         <div>
-          <p className="profile-card__eyebrow">Workspace appearance</p>
-          <h2>Theme mode</h2>
+          <h2>Presets</h2>
         </div>
         <AppearanceIcon preset={preset} />
       </div>
@@ -1984,7 +1985,7 @@ function PresetOption({
       onClick={onSelect}
       type="button"
     >
-      <span aria-hidden="true" className="profile-preset-preview" style={previewStyle}>
+      <span aria-hidden="true" className="profile-preset-preview" data-preset={preset.name} style={previewStyle}>
         <span />
         <span />
         <span />

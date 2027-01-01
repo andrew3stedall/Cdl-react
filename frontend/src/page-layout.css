@@ -79,27 +79,31 @@
     width: 100%;
   }
 
-  .shell-main .cdl-page-hero {
+  .shell-main .cdl-page-hero:not([data-actions-row]) {
     padding: 0;
   }
 
   .cdl-page-hero__brand-lockup {
-    flex: 0 1 50%;
-    max-width: 50%;
+    flex: 0 0 auto;
     min-width: 0;
   }
 
   .cdl-page-hero__actions {
-    flex: 0 1 46%;
+    flex: 0 1 auto;
     justify-content: flex-end;
     margin: 0;
-    max-width: 46%;
+    max-width: none;
     min-width: 0;
   }
 
   .shell-main .cdl-page-hero h1 {
-    font-size: 1.35rem;
+    font-size: 1.5rem;
     line-height: 1;
+  }
+
+  .cdl-page-hero__brand-mark,
+  .cdl-page-hero__brand-name {
+    display: none;
   }
 
   .cdl-page-hero__brand-name,
@@ -131,13 +135,48 @@
   }
 
   .cdl-page-hero__view-toggle button {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
-    padding: 0;
-    width: 100%;
+    padding: 0 0.32rem;
   }
 
   .shell-main .cdl-page-hero__context {
     display: none;
   }
+}
+
+@media (max-width: 520px) {
+  .cdl-page-hero__view-toggle button { font-size: 0.62rem; letter-spacing: -0.01em; }
+  .cdl-page-hero__view-toggle:has(button:nth-child(5)) button { padding-inline: 0.16rem; }
+}
+
+/* When text is enlarged the title wraps before the view controls overflow. */
+@media (max-width: 520px) {
+  .cdl-page-hero__brand-lockup { flex: 0 1000 auto; min-width: min-content; }
+  .shell-main .cdl-page-hero h1 { min-width: min-content; overflow-wrap: break-word; }
+}
+
+/* Pages with many view controls give them a full row under the title. */
+@media (max-width: 520px) {
+  .cdl-page-hero[data-actions-row] {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.6rem;
+    justify-content: flex-start;
+    padding-top: 0.35rem;
+  }
+
+  .cdl-page-hero[data-actions-row] :is(.cdl-page-hero__brand-lockup, .cdl-page-hero__actions) { flex: 0 0 auto; }
+  .cdl-page-hero[data-actions-row] :is(.cdl-page-hero__controls, .cdl-page-hero__view-toggle) { flex: 1 1 auto; }
+
+  .cdl-page-hero[data-actions-row] .cdl-page-hero__view-toggle button {
+    font-size: 0.7rem;
+    letter-spacing: 0;
+    padding-inline: 0;
+  }
+}
+
+/* Leaves room for wide fallback fonts on the narrowest phones. */
+@media (max-width: 350px) {
+  .cdl-page-hero[data-actions-row] .cdl-page-hero__view-toggle button { font-size: 0.62rem; letter-spacing: -0.02em; }
 }

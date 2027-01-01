@@ -25,6 +25,7 @@ describe('sortable shadcn table', () => {
 
     act(() => container.querySelector<HTMLButtonElement>('button[aria-label^="Sort by Name"]')?.click());
     expect([...container.querySelectorAll('tbody tr td:first-child')].map((cell) => cell.textContent)).toEqual(['Archer', 'Baker']);
+    expect([...container.querySelectorAll('th')].map((head) => head.getAttribute('aria-sort'))).toEqual(['ascending', null]);
 
     act(() => container.querySelector<HTMLButtonElement>('button[aria-label^="Sort by Name"]')?.click());
     expect([...container.querySelectorAll('tbody tr td:first-child')].map((cell) => cell.textContent)).toEqual(['Baker', 'Archer']);

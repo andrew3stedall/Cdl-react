@@ -185,7 +185,7 @@
 .player-profile__combined-bar--negative-points::after {
   color: currentColor;
   content: '▼';
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   line-height: 1;
 }
 
@@ -246,3 +246,6 @@
     grid-template-rows: minmax(0, 1fr) 0.95rem;
   }
 }
+
+.player-profile__combined-chart-column:has(button) { cursor: pointer; }
+.player-profile__combined-chart-column:has(button:focus-visible) { border-radius: 0.25rem; outline: 2px solid var(--ring); outline-offset: 1px; }

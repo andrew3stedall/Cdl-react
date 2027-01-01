@@ -72,13 +72,14 @@
   color: var(--foreground);
   font: inherit;
   font-size: var(--cdl-type-label, 0.8125rem);
-  height: 2.3rem;
+  height: auto;
+  min-height: 2.75rem;
   min-width: 0;
   padding: 0.3rem 0.45rem;
 }
 
 .loans-panel__form button {
-  min-height: 2.3rem;
+  min-height: 2.75rem;
   white-space: nowrap;
 }
 
@@ -155,9 +156,9 @@
 }
 
 .loans-panel__actions button {
-  font-size: var(--cdl-type-helper, 0.75rem);
-  min-height: 2rem;
-  padding: 0.35rem 0.65rem;
+  font-size: var(--cdl-type-label, 0.8125rem);
+  min-height: 2.75rem;
+  padding: 0.35rem 0.85rem;
 }
 
 .loans-panel__approval-role {
@@ -172,6 +173,7 @@
   font: inherit;
   font-size: var(--cdl-type-helper, 0.75rem);
   font-weight: 700;
+  min-height: 2.75rem;
   padding: 0.15rem 0;
 }
 

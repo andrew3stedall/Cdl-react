@@ -107,7 +107,7 @@
 
 .player-chart-detail__summary-item span {
   color: var(--profile-muted);
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   text-transform: uppercase;
 }

@@ -628,7 +628,7 @@ function AppRouteContent({
     );
 
     if (path.startsWith('/account') || path.startsWith('/profile')) {
-      routeContent = <Suspense fallback={<LazyRouteLoading label="Loading profile" />}><ProfilePage currentPath={path} onNavigate={onNavigate} session={activeSession} /></Suspense>;
+      routeContent = <Suspense fallback={<LazyRouteLoading label="Loading profile" />}><ProfilePage currentPath={path} onNavigate={onNavigate} onSignOut={onSignOut} session={activeSession} /></Suspense>;
     }
 
     if (path === '/account/result-colours' || path === '/profile/result-colours') {
@@ -706,7 +706,7 @@ function AppRouteContent({
     }
 
     if (!isSupportedRoute(path)) {
-      routeContent = <main aria-labelledby="route-not-found-title" className="feature-screen"><h1 id="route-not-found-title">Page not found</h1><p>This address is not a supported destination.</p><a href="/dashboard" onClick={(event) => { event.preventDefault(); onNavigate('/dashboard'); }}>Go to Desk</a></main>;
+      routeContent = <main aria-labelledby="route-not-found-title" className="feature-screen route-not-found"><h1 id="route-not-found-title">Page not found</h1><a className="ui-button ui-button-primary" href="/dashboard" onClick={(event) => { event.preventDefault(); onNavigate('/dashboard'); }}>Go to Desk</a></main>;
     }
 
     return routeContent;

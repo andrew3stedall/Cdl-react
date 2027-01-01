@@ -177,6 +177,8 @@ export function isPrimaryNavigationItemActive(
   if (item.href === '/scouting' && (currentPath === '/fdr' || currentPath.startsWith('/fdr/'))) {
     return true;
   }
+  if (item.href === '/league' && isRouteActive(currentPath, '/rules')) return true;
+  if (item.href === '/dashboard' && isRouteActive(currentPath, '/analytics')) return true;
   return isRouteActive(currentPath, item.href);
 }
 

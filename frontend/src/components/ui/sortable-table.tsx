@@ -6,19 +6,21 @@ import './table.css';
 
 export type SortDirection = 'asc' | 'desc';
 
+export interface SortableTableHeadProps {
+  children: ReactNode;
+  column: string;
+  direction: SortDirection;
+  onSort: (column: string) => void;
+  sortColumn: string | null;
+}
+
 export function SortableTableHead({
   children,
   column,
   direction,
   onSort,
   sortColumn,
-}: {
-  children: ReactNode;
-  column: string;
-  direction: SortDirection;
-  onSort: (column: string) => void;
-  sortColumn: string | null;
-}) {
+}: SortableTableHeadProps) {
   const active = sortColumn === column;
   return (
     <button

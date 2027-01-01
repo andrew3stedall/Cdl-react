@@ -66,7 +66,10 @@ export function AppShell({
 }: AppShellProps) {
   const { preset } = useThemePreset();
   const contextNavigation = getContextNavigation(currentPath);
-  const activePage = getNavigationItemByPath(currentPath) ?? primaryNavigationItems[0];
+  const activePage = getNavigationItemByPath(currentPath);
+  const routeKey = getPageRouteKey(currentPath);
+  const pageLabel = activePage?.label
+    ?? (routeKey === 'analytics' ? 'Analytics' : routeKey === 'player-profile' ? 'Player' : 'Page not found');
   const displayName = managerNicknameForName(session.user?.displayName) ?? 'Authenticated user';
   const isDeskLandingPage = currentPath === '/' || currentPath === '/team' || currentPath === '/dashboard';
   const initials = displayName
@@ -86,6 +89,7 @@ export function AppShell({
 
   return (
     <div className="app-shell" data-theme-preset={preset.name}>
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <aside className="app-sidebar" aria-label="Application sidebar">
         <ShellBrand compact={false} />
         <PrimaryNavigation currentPath={currentPath} onNavigate={navigate} />
@@ -100,12 +104,11 @@ export function AppShell({
         </div>
       </aside>
 
-      <main className="shell-main" data-active-route={getPageRouteKey(currentPath)}>
+      <div className="shell-main" data-active-route={getPageRouteKey(currentPath)}>
         <header className="shell-header">
           <div className="shell-title-group">
             <div className="shell-heading">
-              <span className="eyebrow">{contextNavigation?.label ?? 'Castle Draft League'}</span>
-              <h1>{activePage.label}</h1>
+              <p className="shell-heading__title">{pageLabel}</p>
             </div>
           </div>
 
@@ -155,8 +158,8 @@ export function AppShell({
           />
         ) : null}
 
-        <div className="shell-content">{children}</div>
-      </main>
+        <div className="shell-content" id="main-content" tabIndex={-1}>{children}</div>
+      </div>
     </div>
   );
 }

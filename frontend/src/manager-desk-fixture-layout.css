@@ -108,7 +108,7 @@
   border-radius: 0.3rem;
   color: var(--theme-primary-text, var(--primary));
   display: inline-flex;
-  font-size: 0.54rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   height: 0.98rem;
   justify-content: center;
@@ -127,7 +127,7 @@
 }
 
 .manager-desk__fixture-matchup--featured .manager-desk__fixture-position {
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   height: 1.1rem;
   min-width: 1.5rem;
   top: 0;
@@ -162,7 +162,7 @@
   align-items: center;
   color: var(--muted-foreground);
   display: flex;
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   justify-content: center;
   letter-spacing: 0.04em;
@@ -189,7 +189,7 @@
   border: 1px solid var(--border);
   border-radius: 0.34rem;
   display: flex;
-  font-size: 0.64rem !important;
+  font-size: 0.6875rem !important;
   font-variant-numeric: tabular-nums;
   height: 1.12rem !important;
   justify-content: center;
@@ -204,7 +204,7 @@
 
 .manager-desk__fixture-comparison-row:not(.manager-desk__fixture-comparison-row--current) .manager-desk__form-score > strong {
   border-radius: 0.3rem;
-  font-size: 0.58rem !important;
+  font-size: 0.6875rem !important;
   height: 0.96rem !important;
   width: 0.96rem !important;
 }
@@ -319,7 +319,7 @@
 }
 
 .manager-desk__fixture-matchup--featured .manager-desk__fixture-comparison-label {
-  font-size: 0.63rem;
+  font-size: 0.6875rem;
 }
 
 .manager-desk__fixture-spotlight--empty {
@@ -359,7 +359,7 @@
   }
 
   .manager-desk__fixture-position {
-    font-size: 0.52rem;
+    font-size: 0.6875rem;
     height: 0.92rem;
     min-width: 1.3rem;
   }
@@ -374,6 +374,10 @@
   }
 
   .manager-desk__fixture-manager-record {
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
   }
 }
+
+.manager-desk__fixture-manager-name { overflow-wrap: anywhere; text-wrap: balance; white-space: normal; }
+
+@media (max-width: 520px) { .manager-desk__fixture-comparison-label { font-size: 0.625rem !important; } }

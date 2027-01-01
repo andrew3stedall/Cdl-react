@@ -2,7 +2,14 @@ import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './components/ui/table';
 import { SortableTableHead, useSortedRows } from './components/ui/sortable-table';
+import { TeamCrest } from './components/team/TeamCrest';
+import { managerNicknameForTeam } from './manager-nicknames';
 import type { HeadToHeadRecord, KnockoutResponse, LeagueFixture } from './league-api';
+
+function TeamLabel({ team }: { team: { id: string; name: string; managerName?: string } }) {
+  const manager = managerNicknameForTeam(team);
+  return <span className="league-team-label"><TeamCrest team={team} /><span><strong>{manager}</strong>{manager !== team.name ? <small>{team.name}</small> : null}</span></span>;
+}
 
 export function KnockoutView({ knockout, onOpenFixture }: { knockout: KnockoutResponse; onOpenFixture: (fixture: LeagueFixture) => void }) {
   return <div className="league-page__content">
@@ -18,7 +25,7 @@ export function KnockoutView({ knockout, onOpenFixture }: { knockout: KnockoutRe
       </section>)}
     </Card>)}
     {!(knockout.brackets?.length) && knockout.matches.length > 0 ? knockout.matches.map((match) => <Card key={match.id}>
-      <h3>{match.roundLabel}</h3><p>{match.fixture.homeTeam.name} vs {match.fixture.awayTeam.name}</p>
+      <h3>{match.roundLabel}</h3><p className="league-knockout-match"><TeamLabel team={match.fixture.homeTeam} /><span>vs</span><TeamLabel team={match.fixture.awayTeam} /></p>
       <p>{match.winner ? `Winner: ${match.winner.name}` : 'Awaiting results'}</p>
       <Button onClick={() => onOpenFixture(match.fixture)} type="button" variant="secondary">Open fixture</Button>
     </Card>) : null}
@@ -36,11 +43,14 @@ export function HeadToHeadView({ records }: { records: HeadToHeadRecord[] }) {
     if (column === 'for') return record.pointsFor;
     return record.pointsAgainst;
   });
+  const singleTeam = records.length > 0 && records.every((record) => record.team.id === records[0].team.id) ? records[0].team : null;
+  const columns = [['team', 'Team'], ['opponent', 'Opponent'], ['played', 'P'], ['record', 'W-D-L'], ['for', 'For'], ['against', 'Against']]
+    .filter(([key]) => !singleTeam || key !== 'team');
   return <div className="league-page__content"><Card>
-    <h2>Head-to-head</h2>
+    <h2>{singleTeam ? singleTeam.name : 'Head-to-head'}</h2>
     {records.length === 0 ? <p>No completed head-to-head results.</p> : <div aria-label="Head-to-head records" className="league-table-scroll" role="region" tabIndex={0}>
-      <Table className="league-table"><TableHeader><TableRow>{[['team','Team'],['opponent','Opponent'],['played','P'],['record','W-D-L'],['for','For'],['against','Against']].map(([key, label]) => <TableHead key={key}><SortableTableHead column={key} direction={direction} onSort={onSort} sortColumn={sortColumn}>{label}</SortableTableHead></TableHead>)}</TableRow></TableHeader>
-        <TableBody>{sortedRows.map((record) => <TableRow key={`${record.team.id}:${record.opponent.id}`}><TableHead scope="row">{record.team.name}</TableHead><TableCell>{record.opponent.name}</TableCell><TableCell>{record.played}</TableCell><TableCell>{record.wins}-{record.draws}-{record.losses}</TableCell><TableCell>{record.pointsFor}</TableCell><TableCell>{record.pointsAgainst}</TableCell></TableRow>)}</TableBody>
+      <Table className={`league-table league-table--h2h${singleTeam ? ' league-table--h2h-single' : ''}`}><TableHeader><TableRow>{columns.map(([key, label]) => <TableHead key={key}><SortableTableHead column={key} direction={direction} onSort={onSort} sortColumn={sortColumn}>{label}</SortableTableHead></TableHead>)}</TableRow></TableHeader>
+        <TableBody>{sortedRows.map((record) => <TableRow key={`${record.team.id}:${record.opponent.id}`}>{singleTeam ? <TableHead scope="row"><TeamLabel team={record.opponent} /></TableHead> : <><TableHead scope="row"><TeamLabel team={record.team} /></TableHead><TableCell><TeamLabel team={record.opponent} /></TableCell></>}<TableCell>{record.played}</TableCell><TableCell>{record.wins}-{record.draws}-{record.losses}</TableCell><TableCell>{record.pointsFor}</TableCell><TableCell>{record.pointsAgainst}</TableCell></TableRow>)}</TableBody>
       </Table>
     </div>}
   </Card></div>;
@@ -54,7 +64,7 @@ function KnockoutTieTable({ aggregate, goals, teams }: {
   const { direction, onSort, sortColumn, sortedRows } = useSortedRows(teams, (team, column) => column === 'team' ? team.name : column === 'aggregate' ? aggregate[team.id] : goals[team.id]);
   return <div className="league-table-scroll">
     <Table className="league-table"><TableHeader><TableRow><TableHead><SortableTableHead column="team" direction={direction} onSort={onSort} sortColumn={sortColumn}>Team</SortableTableHead></TableHead><TableHead><SortableTableHead column="aggregate" direction={direction} onSort={onSort} sortColumn={sortColumn}>Aggregate</SortableTableHead></TableHead><TableHead><SortableTableHead column="goals" direction={direction} onSort={onSort} sortColumn={sortColumn}>Goals</SortableTableHead></TableHead></TableRow></TableHeader>
-      <TableBody>{sortedRows.map((team) => <TableRow key={team.id}><TableHead scope="row">{team.name}</TableHead><TableCell>{aggregate[team.id] ?? '—'}</TableCell><TableCell>{goals[team.id] ?? '—'}</TableCell></TableRow>)}</TableBody>
+      <TableBody>{sortedRows.map((team) => <TableRow key={team.id}><TableHead scope="row"><TeamLabel team={team} /></TableHead><TableCell>{aggregate[team.id] ?? '—'}</TableCell><TableCell>{goals[team.id] ?? '—'}</TableCell></TableRow>)}</TableBody>
     </Table>
   </div>;
 }

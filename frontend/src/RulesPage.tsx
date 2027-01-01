@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { PageHero } from './components/ui/page-hero';
 import { Select } from './components/ui/select';
 import type { RuleCategory, RuleSection, ThemePreset } from './contracts';
-import { buildRuleHref, filterRules } from './rules';
+import { filterRules } from './rules';
 import './rules-page.css';
 
 interface RulesPageProps {
@@ -22,7 +23,26 @@ export function RulesPage({ sections, categories, query = '', category = 'all', 
   const Root = embedded ? 'section' : 'main';
   const [search, setSearch] = useState(query);
   const [selectedCategory, setSelectedCategory] = useState<RuleCategory | 'all'>(category);
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set(ruleIdsForHash(sections, window.location.hash)));
   const filteredSections = filterRules(sections, search, selectedCategory);
+
+  useEffect(() => {
+    const openLinkedRule = () => {
+      const linked = ruleIdsForHash(sections, window.location.hash);
+      if (linked.length === 0) return;
+      setOpenIds((current) => new Set([...current, ...linked]));
+      document.getElementById(linked[0])?.scrollIntoView?.();
+    };
+    openLinkedRule();
+    window.addEventListener('hashchange', openLinkedRule);
+    return () => window.removeEventListener('hashchange', openLinkedRule);
+  }, [sections]);
+
+  const toggle = (id: string) => setOpenIds((current) => {
+    const next = new Set(current);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
 
   return (
     <Root aria-labelledby="rules-title" className="feature-screen rules-page" data-density={preset.tokens.density} data-preset={preset.name}>
@@ -34,39 +54,26 @@ export function RulesPage({ sections, categories, query = '', category = 'all', 
         <Select label="Category" onChange={(event) => setSelectedCategory(event.target.value as RuleCategory | 'all')} options={[{ label: 'All categories', value: 'all' }, ...categories.map((item) => ({ label: item, value: item }))]} value={selectedCategory} />
         <Button onClick={() => { setSearch(''); setSelectedCategory('all'); }} type="button" variant="secondary">Clear filters</Button>
       </Card>
-      <p aria-live="polite" className="rules-page__count">{filteredSections.length} rules</p>
+      <p aria-live="polite" className="rules-page__count">{filteredSections.length} rules{sections[0] ? ` · Version ${sections[0].version.version}` : ''}</p>
       {filteredSections.length === 0 ? <Card>No rules match these filters.</Card> : null}
-      <nav aria-label="Rules table of contents" className="rules-page__contents">
-        {filteredSections.map((section) => {
-          const ruleHref = buildRuleHref(section.id);
-          const href = embedded ? ruleHref.replace(/^\/rules/, '/league/rules') : ruleHref;
-          return (
-            <a
-              href={href}
-              key={section.id}
-              onClick={(event) => {
-                if (!onNavigate) return;
-                event.preventDefault();
-                onNavigate(href);
-              }}
-            >
-              {section.title}
-            </a>
-          );
-        })}
-      </nav>
       <section aria-label="Rule sections" className="rules-page__sections">
         {filteredSections.map((section) => (
-          <Card className="rules-page__section" id={section.id} key={section.id}>
+          <details className="rules-page__section ui-card" id={section.id} key={section.id} open={openIds.has(section.id)}>
+            <summary onClick={(event) => { event.preventDefault(); toggle(section.id); }}>
+              <span><span className="rules-page__category">{section.category}</span><h2>{section.title}</h2></span>
+              <ChevronDown aria-hidden="true" size={18} />
+            </summary>
             {section.anchors.filter((anchor) => anchor !== section.id).map((anchor) => <span id={anchor} key={anchor} />)}
-            <p className="rules-page__category">{section.category}</p>
-            <h2>{section.title}</h2>
             <p>{section.summary}</p>
             {section.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-            <small>Version {section.version.version}</small>
-          </Card>
+          </details>
         ))}
       </section>
     </Root>
   );
+}
+
+function ruleIdsForHash(sections: RuleSection[], hash: string): string[] {
+  const anchor = decodeURIComponent(hash.replace(/^#/, ''));
+  return anchor ? sections.filter((section) => section.id === anchor || section.anchors.includes(anchor)).map((section) => section.id) : [];
 }

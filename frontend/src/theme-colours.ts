@@ -280,7 +280,7 @@ export function applyThemeColours(
         accentForeground: getContrastForeground(accent),
         tertiary: accentColours.tertiary,
         tertiaryForeground: getContrastForeground(accentColours.tertiary),
-        ring: accentColours.primary,
+        ring: getAccessibleAccentText(accentColours.primary, [colours.background, colours.card, colours.secondary]),
       },
       chartPaletteHooks: [
         accentColours.primary,

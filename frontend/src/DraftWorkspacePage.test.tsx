@@ -62,8 +62,103 @@ describe('DraftWorkspacePage', () => {
       pickButton?.click();
       await new Promise((resolve) => window.setTimeout(resolve, 0));
     });
+    expect(calls.some((call) => call.url.endsWith('/pick'))).toBe(false);
+    await act(async () => {
+      [...(container?.querySelectorAll('button') ?? [])].find((button) => button.textContent === 'Confirm pick')?.click();
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    });
     expect(calls.some((call) => call.url.endsWith('/pick') && call.method === 'POST')).toBe(true);
     expect(container.textContent).toContain('Striker One');
+  });
+
+  test('reports a failed load with a retry instead of a missing draft room', async () => {
+    let failing = true;
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (failing) return Response.json({ detail: 'Draft service is down.' }, { status: 503 });
+      if (url.endsWith('/availability')) return Response.json({ blocked_by_active_ownerships: false });
+      if (url.endsWith('/teams')) return Response.json([{ id: 'team-a', name: 'AFC Test' }]);
+      return Response.json(room());
+    }));
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    const settle = () => new Promise((resolve) => window.setTimeout(resolve, 0));
+    await act(async () => {
+      root?.render(<DraftWorkspacePage preset={preset} teamId="team-a" canCommission={false} />);
+      await settle();
+    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Draft room could not be loaded.');
+    expect(container.textContent).not.toContain('has not created a draft room');
+    failing = false;
+    await act(async () => {
+      [...(container?.querySelectorAll('button') ?? [])].find((button) => button.textContent === 'Retry')?.click();
+      await settle();
+    });
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.textContent).toContain('Striker One');
+  });
+
+  test('confirms auto-pick and keeps a failed pick open with its error', async () => {
+    const posts: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === 'POST') {
+        posts.push(url);
+        return Response.json({ detail: 'That player was just taken.' }, { status: 409 });
+      }
+      if (url.endsWith('/availability')) return Response.json({ blocked_by_active_ownerships: false });
+      if (url.endsWith('/teams')) return Response.json([{ id: 'team-a', name: 'AFC Test' }]);
+      return Response.json({ ...room(), my_queue: ['fpl-1'] });
+    }));
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    const settle = () => new Promise((resolve) => window.setTimeout(resolve, 0));
+    const press = (label: string) => act(async () => {
+      [...(container?.querySelectorAll('button') ?? [])].find((button) => button.textContent === label)?.click();
+      await settle();
+    });
+    await act(async () => {
+      root?.render(<DraftWorkspacePage preset={preset} teamId="team-a" canCommission={false} />);
+      await settle();
+    });
+    await press('Auto-pick');
+    expect(posts).toEqual([]);
+    await press('Confirm auto-pick');
+    expect(posts.some((url) => url.endsWith('/auto-pick'))).toBe(true);
+
+    await press('Pick');
+    await press('Confirm pick');
+    expect(container.querySelector('.draft-workspace__player [role="alert"]')?.textContent).toBe('That player was just taken.');
+    expect(container.textContent).toContain('Confirm pick');
+  });
+
+  test('keeps an unsaved queue when the room is refreshed', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/availability')) return Response.json({ blocked_by_active_ownerships: false });
+      if (url.endsWith('/teams')) return Response.json([{ id: 'team-a', name: 'AFC Test' }]);
+      return Response.json(room());
+    }));
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    const settle = () => new Promise((resolve) => window.setTimeout(resolve, 0));
+    await act(async () => {
+      root?.render(<DraftWorkspacePage preset={preset} teamId="team-a" canCommission={false} />);
+      await settle();
+    });
+    await act(async () => {
+      [...(container?.querySelectorAll('button') ?? [])].find((button) => button.textContent === 'Queue')?.click();
+    });
+    expect(container.textContent).toContain('Unsaved queue · 1');
+    await act(async () => {
+      (container?.querySelector('button[aria-label="Refresh draft room"]') as HTMLButtonElement).click();
+      await settle();
+    });
+    expect(container.textContent).toContain('Unsaved queue · 1');
+    expect(container.textContent).toContain('Queued 1');
   });
 
   test('guards draft setup when the configured season already has squad ownerships', async () => {

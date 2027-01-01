@@ -26,13 +26,13 @@
 
 .league-gameweek-team__record {
   color: var(--muted-foreground);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   line-height: 1.1;
   white-space: nowrap;
 }
 
 .league-gameweek-fixture-row .league-gameweek-team__record {
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
 }
 
 .league-gameweek-fixture-row {

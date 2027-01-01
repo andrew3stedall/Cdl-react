@@ -78,19 +78,19 @@
   z-index: 0;
 }
 
-.player-card__token.position-gkp { --player-position-color: var(--cdl-position-gkp, var(--squad-position-gkp, #8b9bb4)); }
-.player-card__token.position-def { --player-position-color: var(--cdl-position-def, var(--squad-position-def, #67a890)); }
-.player-card__token.position-mid { --player-position-color: var(--cdl-position-mid, var(--squad-position-mid, #c7a969)); }
-.player-card__token.position-fwd { --player-position-color: var(--cdl-position-fwd, var(--squad-position-fwd, #be7d8a)); }
+.player-card__token.position-gkp { --player-position-text: var(--cdl-position-gkp-text, var(--foreground)); --player-position-color: var(--cdl-position-gkp, var(--squad-position-gkp, #8b9bb4)); }
+.player-card__token.position-def { --player-position-text: var(--cdl-position-def-text, var(--foreground)); --player-position-color: var(--cdl-position-def, var(--squad-position-def, #67a890)); }
+.player-card__token.position-mid { --player-position-text: var(--cdl-position-mid-text, var(--foreground)); --player-position-color: var(--cdl-position-mid, var(--squad-position-mid, #c7a969)); }
+.player-card__token.position-fwd { --player-position-text: var(--cdl-position-fwd-text, var(--foreground)); --player-position-color: var(--cdl-position-fwd, var(--squad-position-fwd, #be7d8a)); }
 
 [data-position-colour-mode='name-font'] .player-card__token .player-card__name {
-  color: var(--player-position-color, var(--foreground));
+  color: var(--player-position-text, var(--foreground));
 }
 
 [data-position-colour-mode='name-fill'] .player-card__token .player-card__name {
   background: color-mix(in srgb, var(--player-position-color, var(--primary)) 22%, var(--card));
   border-radius: 0.2rem;
-  color: var(--player-position-color, var(--foreground));
+  color: var(--foreground);
   padding: 0.1rem 0.24rem;
 }
 
@@ -299,7 +299,7 @@
   --player-form-empty: var(--squad-form-empty, color-mix(in srgb, var(--foreground) 16%, transparent));
   align-items: center;
   display: inline-flex;
-  gap: 0.13rem;
+  gap: 0.22rem;
   justify-content: center;
   min-height: 0.85rem;
 }
@@ -308,8 +308,9 @@
   background: var(--player-form-empty);
   border-radius: 50%;
   display: block;
-  height: 0.34rem;
-  width: 0.34rem;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 45%, transparent);
+  height: 0.45rem;
+  width: 0.45rem;
 }
 
 .player-card__form-dot--colour-1 { background: var(--player-form-colour-1) !important; }
@@ -325,11 +326,11 @@
   ) !important;
 }
 
-.player-card__opponent--fdr-1 { color: var(--cdl-fdr-1, var(--squad-fdr-very-easy, var(--primary))); }
-.player-card__opponent--fdr-2 { color: var(--cdl-fdr-2, var(--squad-fdr-easy, var(--primary))); }
-.player-card__opponent--fdr-3 { color: var(--cdl-fdr-3, var(--squad-fdr-balanced, var(--foreground))); }
-.player-card__opponent--fdr-4 { color: var(--cdl-fdr-4, var(--squad-fdr-hard, var(--primary))); }
-.player-card__opponent--fdr-5 { color: var(--cdl-fdr-5, var(--squad-fdr-very-hard, var(--primary))); }
+.player-card__opponent--fdr-1 { color: var(--cdl-fdr-text-1, var(--squad-fdr-very-easy, var(--primary))); }
+.player-card__opponent--fdr-2 { color: var(--cdl-fdr-text-2, var(--squad-fdr-easy, var(--primary))); }
+.player-card__opponent--fdr-3 { color: var(--cdl-fdr-text-3, var(--squad-fdr-balanced, var(--foreground))); }
+.player-card__opponent--fdr-4 { color: var(--cdl-fdr-text-4, var(--squad-fdr-hard, var(--primary))); }
+.player-card__opponent--fdr-5 { color: var(--cdl-fdr-text-5, var(--squad-fdr-very-hard, var(--primary))); }
 
 [data-fdr-display-mode='fill'] .player-card__opponent--fdr-1,
 [data-fdr-display-mode='fill'] .player-card__opponent--fdr-2,
@@ -350,5 +351,94 @@
 @media (max-width: 560px) {
   .player-card--size-xs { --player-card-size: 2.75rem; }
   .player-card--size-sm { --player-card-size: 3.7rem; }
-  .player-card__form-dots i { height: 0.3rem; width: 0.3rem; }
+  .player-card__form-dots i { height: 0.4rem; width: 0.4rem; }
 }
+
+/* Row variant: shirt beside the full name, so lists never overlay text on art. */
+.player-card--row { justify-content: space-between; width: 100%; }
+
+.player-card--row .player-card__token,
+[data-position-colour-mode] .player-card--row .player-card__token {
+  aspect-ratio: auto;
+  background: transparent;
+  border-radius: 0;
+  column-gap: 0.4rem;
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 2.2rem auto minmax(0, 1fr);
+  height: auto;
+  justify-content: start;
+  min-width: 0;
+  row-gap: 0.2rem;
+  text-align: left;
+  width: auto;
+}
+
+.player-card--row .player-card__token::before,
+[data-position-colour-mode] .player-card--row .player-card__token::after { content: none; }
+
+.player-card--row .player-card__shirt-crop {
+  grid-row: 1 / span 2;
+  height: 2.2rem;
+  left: auto;
+  overflow: visible;
+  position: static;
+  transform: none;
+  width: 2.2rem;
+}
+
+.player-card--row .player-card__shirt-crop > .player-card__shirt.large {
+  height: 100%;
+  left: auto;
+  position: static;
+  transform: none;
+  width: 100%;
+}
+
+.player-card--row .player-card__name {
+  align-self: end;
+  font-size: 0.875rem;
+  grid-column: 2 / -1;
+  grid-row: 1;
+  line-height: 1.15;
+  position: static;
+  transform: none;
+}
+
+.player-card--row .player-card__meta {
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  grid-column: 2;
+  grid-row: 2;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.player-card--row .player-card__opponents {
+  font-size: 0.72rem;
+  grid-column: 3;
+  grid-row: 2;
+  height: auto;
+  justify-content: flex-start;
+  position: static;
+}
+
+.player-card--row .player-card__opponent { flex: 0 1 auto; text-align: left; }
+.player-card--row .player-card__opponent + .player-card__opponent { margin-left: 0.3rem; }
+.player-card--row .player-card__role { font-size: 0.6875rem; height: 1.05rem; left: -0.15rem; min-width: 1.05rem; right: auto; top: 1.3rem; }
+.player-card--row .player-card__availability { left: -0.1rem; }
+
+@media (max-width: 560px) {
+  .player-card--row { align-items: flex-start; flex-direction: column; gap: 0.15rem; }
+  .player-card--row .player-card__token { flex: 0 0 auto; width: 100%; }
+  .player-card--row .player-card__form { margin-left: 2.6rem; }
+}
+
+.player-card__role,
+.player-card__availability { font-size: 0.6875rem; height: 1.05rem; min-width: 1.05rem; }
+.player-card__role--vice { font-size: 0.6875rem; }
+.player-card__availability { color: var(--foreground); }
+.player-card__availability--critical,
+.player-card__availability--critical.squad-page__availability-flag { background: var(--destructive); border-color: var(--destructive); color: var(--destructive-foreground); }
+
+.player-card__opponents--multiple { font-size: 0.625rem; gap: 0.1rem; letter-spacing: -0.03em; }

@@ -180,7 +180,7 @@
 
 .profile-direction-copy small {
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   line-height: 1.35;
 }
 
@@ -331,7 +331,7 @@
 
 .profile-preset-copy small {
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   line-height: 1.35;
 }
 
@@ -419,7 +419,7 @@
 .profile-theme-palette-bar > span {
   align-items: center;
   display: flex;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   justify-content: center;
 }
@@ -446,7 +446,7 @@
 .profile-theme-palette-pair small,
 .profile-theme-palette-option__variant small {
   color: var(--muted-foreground);
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -537,7 +537,7 @@
 
 .profile-player-colour-section__header small {
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   line-height: 1.35;
 }
 
@@ -569,7 +569,6 @@
 .profile-position-colour-mode:focus-visible,
 .profile-position-colour-mode.is-selected {
   border-color: var(--primary);
-  outline: none;
 }
 
 .profile-position-colour-mode__icon {
@@ -595,7 +594,7 @@
 .profile-position-colour-mode small,
 .profile-player-colour-option small {
   color: var(--muted-foreground);
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   line-height: 1.35;
 }
 
@@ -623,7 +622,7 @@
 
 .profile-position-player-card-preview__copy small {
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   line-height: 1.35;
   max-width: 18rem;
 }
@@ -658,7 +657,6 @@
 .profile-player-colour-option:focus-visible,
 .profile-player-colour-option.is-selected {
   border-color: var(--primary);
-  outline: none;
 }
 
 .profile-position-palette-bar,
@@ -681,7 +679,7 @@
   background: color-mix(in srgb, var(--position-colour) 18%, var(--surface));
   color: var(--position-colour);
   display: inline-flex;
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   font-weight: 850;
   justify-content: center;
   min-width: 0;
@@ -808,7 +806,7 @@
 
 .profile-fdr-preview__header small {
   color: var(--muted-foreground);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   text-align: right;
 }
 
@@ -829,7 +827,7 @@
 .profile-fdr-palette-bar > span {
   align-items: center;
   display: inline-flex;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   justify-content: center;
   min-width: 0;
@@ -847,11 +845,11 @@
 }
 
 .profile-fdr-preview__labels strong {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .profile-fdr-preview__labels small {
-  font-size: 0.56rem;
+  font-size: 0.6875rem;
   line-height: 1.1;
 }
 
@@ -882,7 +880,7 @@
 
 .profile-fdr-reverse-toggle small {
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   line-height: 1.35;
 }
 
@@ -1042,7 +1040,6 @@
 .profile-fdr-custom-editor__mode:focus-visible,
 .profile-fdr-custom-editor__mode.is-selected {
   border-color: var(--primary);
-  outline: none;
 }
 
 .profile-fdr-custom-editor__mode strong,
@@ -1056,7 +1053,7 @@
 
 .profile-fdr-custom-editor__mode small {
   color: var(--muted-foreground);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   line-height: 1.35;
 }
 
@@ -1114,7 +1111,7 @@
 .profile-fdr-colour-picker__sliders label > span {
   color: var(--muted-foreground);
   display: flex;
-  font-size: 0.63rem;
+  font-size: 0.6875rem;
   justify-content: space-between;
 }
 
@@ -1136,7 +1133,7 @@
 
 .profile-fdr-custom-editor__save label > span {
   color: var(--muted-foreground);
-  font-size: 0.63rem;
+  font-size: 0.6875rem;
 }
 
 .profile-fdr-custom-editor__save input {
@@ -1156,7 +1153,7 @@
 
 .profile-fdr-custom-editor__save > small {
   color: var(--muted-foreground);
-  font-size: 0.63rem;
+  font-size: 0.6875rem;
   grid-column: 1 / -1;
 }
 
@@ -1179,7 +1176,7 @@
 
 .profile-fdr-saved-palettes__empty {
   color: var(--muted-foreground);
-  font-size: 0.63rem;
+  font-size: 0.6875rem;
 }
 
 .profile-fdr-saved-palettes__empty {
@@ -1216,7 +1213,7 @@
 
 .profile-fdr-saved-palette__preview small {
   color: var(--muted-foreground);
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
 }
 
 .profile-fdr-saved-palette__preview .profile-fdr-palette-bar {
@@ -1236,7 +1233,7 @@
 
 .profile-fdr-saved-palette__error {
   color: var(--destructive);
-  font-size: 0.63rem;
+  font-size: 0.6875rem;
 }
 
 .profile-fdr-scale-list section {
@@ -1277,7 +1274,6 @@
 .profile-fdr-scale-option:focus-visible,
 .profile-fdr-scale-option.is-selected {
   border-color: var(--primary);
-  outline: none;
 }
 
 .profile-fdr-scale-option__number {
@@ -1308,7 +1304,7 @@
 
 .profile-fdr-scale-option__copy small {
   color: var(--muted-foreground);
-  font-size: 0.63rem;
+  font-size: 0.6875rem;
 }
 
 .profile-fdr-scale-option__previews {
@@ -1473,7 +1469,6 @@
 .profile-settings-row--button:hover,
 .profile-settings-row--button:focus-visible {
   background: color-mix(in srgb, var(--primary) 7%, var(--card));
-  outline: none;
 }
 
 .profile-settings-row--button:focus-visible {
@@ -1743,7 +1738,7 @@
 
 .ai-status-pill {
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 750;
   padding: 0.28rem 0.55rem;
   text-transform: capitalize;
@@ -1944,7 +1939,7 @@
 
 .profile-settings-switch__copy small {
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   line-height: 1.35;
 }
 
@@ -2026,3 +2021,18 @@
     max-width: 13rem;
   }
 }
+
+.profile-fdr-search:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.profile-preset-preview[data-preset='adaptive'] { background: linear-gradient(115deg, var(--preview-background) 50%, #0b1111 50%); }
+.profile-preset-preview[data-preset='adaptive'] span:not(:first-child) { background: linear-gradient(115deg, var(--preview-card) 50%, #1c2827 50%); }
+
+@media (min-width: 1100px) {
+  .profile-preset-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* The shell header, and its account menu, is hidden at these widths. */
+.profile-sign-out { display: none; }
+@media (max-width: 900px) { .profile-sign-out { display: inline-flex; justify-content: center; min-height: 2.75rem; width: 100%; } }
+.profile-subpage-back { min-height: 2.75rem; }
+.profile-preset-copy { align-self: center; }

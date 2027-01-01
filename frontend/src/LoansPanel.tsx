@@ -163,12 +163,12 @@ export function LoansPanel({ client = defaultClient, managerTeam, players, roles
   }
 
   if (!managerTeam.id) {
-    return <section aria-label="Loans" className="loans-panel"><header className="loans-panel__header"><h2>Loans</h2><span>Private league agreements</span></header><p role="alert">A team assignment is required to use loans.</p></section>;
+    return <section aria-label="Loans" className="loans-panel"><header className="loans-panel__header"><h2>Loans</h2></header><p role="alert">A team assignment is required to use loans.</p></section>;
   }
 
   return (
     <section aria-label="Loans" className="loans-panel">
-      <header className="loans-panel__header"><h2>Loans</h2><span>Private league agreements</span></header>
+      <header className="loans-panel__header"><h2>Loans</h2></header>
 
       <section aria-label="Create loan proposal" className="loans-panel__create">
         <h3>Propose a loan</h3>
@@ -251,13 +251,19 @@ function LoanRow({ client, loan, managerTeamId, onDecide, pending }: {
 }) {
   const isLender = loan.lender_team_id === managerTeamId;
   const isBorrower = loan.borrower_team_id === managerTeamId;
+  const [confirming, setConfirming] = useState(false);
   return (
     <article className="loans-panel__row">
       <LoanSummary loan={loan} />
       {loan.status === 'proposed' && isBorrower ? (
         <div className="loans-panel__actions">
-          <Button disabled={pending} onClick={() => void onDecide(loan, 'agreed')} type="button">{pending ? 'Saving…' : 'Agree'}</Button>
-          <Button disabled={pending} onClick={() => void onDecide(loan, 'rejected')} type="button" variant="secondary">Reject</Button>
+          {confirming ? <>
+            <Button autoFocus disabled={pending} onClick={() => void onDecide(loan, 'agreed')} type="button">{pending ? 'Saving…' : 'Confirm loan'}</Button>
+            <Button disabled={pending} onClick={() => setConfirming(false)} type="button" variant="ghost">Cancel</Button>
+          </> : <>
+            <Button disabled={pending} onClick={() => setConfirming(true)} type="button">Agree</Button>
+            <Button disabled={pending} onClick={() => void onDecide(loan, 'rejected')} type="button" variant="secondary">{pending ? 'Saving…' : 'Reject'}</Button>
+          </>}
         </div>
       ) : null}
       {loan.status === 'proposed' && isLender ? <div className="loans-panel__actions"><Button disabled={pending} onClick={() => void onDecide(loan, 'cancelled')} type="button" variant="secondary">{pending ? 'Cancelling…' : 'Cancel proposal'}</Button></div> : null}

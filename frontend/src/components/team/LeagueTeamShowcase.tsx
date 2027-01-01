@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { LeagueTableRow } from '../../league-api';
 import { TeamCrest, type TeamCrestTeam } from './TeamCrest';
 import { WebGLTeamCrest } from './WebGLTeamCrest';
@@ -47,7 +47,6 @@ export function LeagueTeamShowcase({ rows }: { rows: LeagueTableRow[] }) {
     <section aria-label="League teams" className="league-team-showcase">
       <div className="league-team-showcase__stage" style={{ '--team-accent': TEAM_ACCENTS[selected.id] ?? '#20d6c1' } as CSSProperties}>
         <div className="league-team-showcase__stage-copy">
-          <span className="league-team-showcase__eyebrow"><Sparkles aria-hidden="true" size={14} /> TEAM CREST · WEBGL</span>
           <h2>{selected.name}</h2>
           <p>{selected.row ? `League position ${selected.row.position} · ${selected.row.leaguePoints} points` : 'League side'}</p>
         </div>

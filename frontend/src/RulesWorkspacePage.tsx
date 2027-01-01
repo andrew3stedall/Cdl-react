@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
-import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { PageHero } from './components/ui/page-hero';
+import { StatusCard } from './components/ui/status-card';
 import type { RulesIndexResponse, ThemePreset } from './contracts';
 import { fetchRules } from './rules';
 import { RulesPage } from './RulesPage';
@@ -42,8 +42,8 @@ export function RulesWorkspacePage({ onNavigate, preset, anchor = window.locatio
 
   return <Root aria-labelledby="rules-title" className="feature-screen rules-page" data-density={preset.tokens.density} data-preset={preset.name}>
     {embedded ? <h2 id="rules-title">Rules</h2> : <PageHero actions={null} actionsLabel="Rules actions" onNavigate={onNavigate} title="Rules" titleId="rules-title" />}
-    <Card>
-      {failed ? <><p role="alert">Rules could not be loaded.</p><Button onClick={() => { setFailed(false); setAttempt((value) => value + 1); }} type="button">Retry</Button></> : <p role="status">Loading rules…</p>}
-    </Card>
+    {failed
+      ? <StatusCard onRetry={() => { setFailed(false); setAttempt((value) => value + 1); }} title="Rules could not be loaded." />
+      : <Card><p role="status">Loading rules…</p></Card>}
   </Root>;
 }

@@ -255,14 +255,15 @@ describe('MarketPage', () => {
 
   test('scouts players by CDL team below the Premier League team carousel', async () => {
     marketPlayers = [ownedPlayer, otherOwnedPlayer];
-    const { container, root } = await renderPage('/scouting');
+    const { container, root } = await renderPage('/scouting/scouting');
 
     const premierLeagueSection = container.querySelector('section[aria-label="Scouting by Premier League team"]');
     const cdlSection = container.querySelector('section[aria-label="Scouting by CDL team"]');
+    expect(premierLeagueSection).not.toBeNull();
+    expect(cdlSection).not.toBeNull();
     expect(premierLeagueSection?.querySelector('[aria-label="Premier League teams"]')).not.toBeNull();
     expect(cdlSection?.querySelector('[aria-label="CDL teams"]')).not.toBeNull();
-    expect(cdlSection?.querySelector('button[aria-label="Go to Exeter Gently"]')).not.toBeNull();
-    expect(cdlSection?.querySelector('button[aria-label="Go to Bayer Nerverlusen"]')).not.toBeNull();
+    expect(Array.from(cdlSection?.querySelector('select')?.options ?? []).map((option) => option.textContent).sort()).toEqual(['Bayer Nerverlusen', 'Exeter Gently']);
     expect(cdlSection?.querySelector('button[aria-label^="View Owned Defender details"]')).not.toBeNull();
     expect(cdlSection?.querySelector('button[aria-label^="View Other Owned Midfielder details"]')).not.toBeNull();
 
@@ -473,8 +474,11 @@ describe('MarketPage', () => {
     const { container } = await renderPage('/scouting/trades');
     const accept = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Accept') as HTMLButtonElement;
     expect(accept).toBeDefined();
+    await act(async () => { accept.click(); });
+    expect(container.textContent).not.toContain('Awaiting commissioner approval');
+    const confirm = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Confirm trade') as HTMLButtonElement;
     await act(async () => {
-      accept.click();
+      confirm.click();
       await Promise.resolve();
       await Promise.resolve();
     });

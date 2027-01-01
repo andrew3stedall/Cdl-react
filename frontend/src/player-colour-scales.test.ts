@@ -26,7 +26,7 @@ describe('player colour scales', () => {
 
     expect(palette).toHaveLength(5);
     expect(palette).toEqual(['#00FF00', '#00FFFF', '#008DFF', '#FF0000', '#500000']);
-    expect(getMetricPalette('Blue', 'dark')).toEqual(palette);
+    expect(getMetricPalette('Blue', 'dark')).toEqual(['#00FF00', '#00FFFF', '#4DA8FF', '#FF5A5A', '#D6336C']);
     expect(palette[0]).toBe(reversed[4]);
     expect(palette[4]).toBe(reversed[0]);
     expect(getMetricColour('Blue', 0, { min: 0, max: 100 })).toBe(palette[0]);

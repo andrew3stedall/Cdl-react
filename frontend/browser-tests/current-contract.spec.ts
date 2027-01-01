@@ -117,14 +117,19 @@ test('current 20-player and five-chip selection fits and persists captaincy/chip
   await page.goto('/team-selection');
 
   await expect(page.getByRole('heading', { name: 'Squad' })).toBeVisible();
-  await page.getByRole('button', { name: 'View as list' }).click();
+  await page.getByRole('radio', { name: 'View as list' }).click();
   await expect(page.getByLabel('Chip controls').getByRole('button')).toHaveCount(5);
   await expect(page.getByRole('button', { name: 'View Fixture Player 20 details' })).toHaveCount(1);
   await expect(page.locator('.squad-page__list-table tbody tr')).toHaveCount(20);
 
   await page.getByRole('button', { name: 'View Fixture Player 2 details' }).click();
   await page.getByRole('button', { name: 'Captain', exact: true }).click();
-  await page.getByRole('button', { name: 'Close player profile' }).click();
+  const saveBar = page.getByRole('region', { name: 'Lineup changes' });
+  await expect(saveBar).toBeVisible();
+  expect(await saveBar.evaluate((element) => {
+    const roster = document.querySelector('.squad-page__roster-card');
+    return roster !== null && Boolean(element.compareDocumentPosition(roster) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })).toBe(true);
   await page.getByRole('button', { name: 'Save lineup' }).click();
   await expect.poll(() => savedLineups.length).toBe(1);
   expect(savedLineups[0]).toHaveLength(20);
@@ -138,7 +143,7 @@ test('current 20-player and five-chip selection fits and persists captaincy/chip
 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Triple Captain, active' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'View as list' }).click();
+  await page.getByRole('radio', { name: 'View as list' }).click();
   await page.getByRole('button', { name: 'View Fixture Player 2 details' }).click();
   await expect(page.getByRole('button', { name: 'Captain', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Close player profile' }).click();

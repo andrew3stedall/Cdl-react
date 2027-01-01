@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, test, vi } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { App } from './App';
 import type { SessionState, UserPreferences } from './contracts';
@@ -195,6 +195,11 @@ async function waitForRouteReady(assertReady: () => void): Promise<void> {
 }
 
 describe('AppShell integration', () => {
+  // The shell preloads these routes; load them first so that work is not counted against a test's timeout.
+  beforeAll(async () => {
+    await Promise.all([import('./SquadWorkspacePage'), import('./MarketPage'), import('./LeaguePage')]);
+  }, 20_000);
+
   test('hides notification controls from shared page headers', async () => {
     const notifications = [{
       id: 'notice-1',

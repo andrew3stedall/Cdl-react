@@ -655,7 +655,7 @@ describe('LeaguePage', () => {
       await Promise.resolve();
     });
 
-    const detail = container.querySelector('.player-chart-detail-layer');
+    const detail = document.body.querySelector('.player-chart-detail');
     expect(detail?.textContent).toContain('Gameweek 12 · Castle Keeper');
     expect(detail?.textContent).toContain('Fantasy points');
     expect(container.querySelector('[data-presentation="drawer"]')).toBeNull();
@@ -755,7 +755,7 @@ describe('LeaguePage', () => {
       await Promise.resolve();
     });
 
-    const detail = container.querySelector('.player-chart-detail-layer');
+    const detail = document.body.querySelector('.player-chart-detail');
     expect(detail?.textContent).toContain('Gameweek 12 · Castle Keeper');
     expect(detail?.textContent).toContain('Fantasy points');
     expect(detail?.textContent).toContain('Minutes');

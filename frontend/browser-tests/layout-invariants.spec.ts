@@ -155,7 +155,7 @@ test('the four primary route headers stay fixed through real loading, route chan
       await expect(routePage.locator('[data-page-hero="shared"]:visible h1')).toHaveText(title);
 
       if (title === 'Squad') {
-        const listButton = routePage.getByRole('button', { name: 'View as list' });
+        const listButton = routePage.getByRole('radio', { name: 'View as list' });
         if (await listButton.isVisible()) await listButton.click();
         await expect(routePage.locator('.squad-page__list-table tbody tr')).toHaveCount(20);
         await expect(routePage.getByLabel('Chip controls').getByRole('button')).toHaveCount(5);
@@ -277,6 +277,83 @@ test('custom theme chooser remains in the viewport in portrait and landscape and
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     await expect(trigger).toBeFocused();
+  }
+});
+
+test('Squad explains form in both views and places availability beside names on phones', async ({ page }, testInfo) => {
+  await installLayoutFixtures(page, { apiDelayMs: 0 });
+  const mobile = testInfo.project.name === 'chromium-mobile';
+  await setViewport(page, mobile ? 320 : 1100, 800);
+  await page.goto('/squad');
+
+  const formKey = page.getByRole('button', { name: 'Form key', exact: true });
+  const formPanel = page.getByRole('dialog', { name: 'Form key' });
+  const scoreBand = formPanel.getByText('7+', { exact: true });
+  const pitch = page.getByRole('region', { name: 'Squad pitch' });
+  const pitchBefore = await bounds(pitch);
+  await expect(formKey).toBeVisible();
+  await expect(formKey.getByText('Form', { exact: true })).toBeVisible();
+  await expect(scoreBand).toBeHidden();
+  await formKey.click();
+  await expect(scoreBand).toBeVisible();
+  const doubleGameweek = formPanel.getByRole('listitem').filter({ hasText: 'Two fixtures in one gameweek' });
+  await expect(doubleGameweek.locator('.player-card__form-dot--split')).toHaveCSS('background-image', /conic-gradient/);
+  const bands = await formPanel.locator('i[class*="form-dot--colour-"]').evaluateAll((marks) => (
+    marks.map((mark) => mark.getBoundingClientRect().height)
+  ));
+  expect(bands.every((height, index) => index === 0 || height - bands[index - 1] >= 2)).toBe(true);
+  expectBoundsStable(pitchBefore, await bounds(pitch), 'Pitch with form key open');
+  await page.keyboard.press('Escape');
+  await expect(formPanel).toBeHidden();
+  await expect(formKey).toBeFocused();
+
+  await pitch.getByRole('button', { name: 'View Fixture Player 11 details' }).press('Enter');
+  await page.getByRole('button', { name: 'Sub', exact: true }).press('Enter');
+  await expect(formKey).toBeDisabled();
+  const focusedCandidate = pitch.locator('.is-substitution-candidate:focus-visible');
+  await expect(focusedCandidate).toBeFocused();
+  await expect(focusedCandidate).toHaveCSS('outline-style', 'none');
+  expect(await focusedCandidate.evaluate((element) => getComputedStyle(element, '::after').outlineWidth)).toBe('2px');
+  await page.getByRole('button', { name: 'Cancel substitution', exact: true }).click();
+  await expect(formKey).toBeEnabled();
+
+  await page.getByRole('radio', { name: 'View as list' }).click();
+  await expect(formKey).toBeVisible();
+  const player = page.getByRole('button', { name: 'View Fixture Player 3 details' });
+  const playerRow = page.getByRole('row').filter({ has: player });
+  const statusColumn = page.getByRole('columnheader', { name: 'Status', exact: true });
+  await expect(player).toHaveAccessibleDescription(/Doubtful.*75% chance/);
+  if (mobile) {
+    await expect(statusColumn).toHaveCount(0);
+    const name = await bounds(player.getByText('Fixture Player 3', { exact: true }));
+    const flag = await bounds(player.locator('.squad-page__availability-flag--mobile'));
+    const cell = await bounds(playerRow.getByRole('cell').first());
+    expect(flag.x).toBeGreaterThanOrEqual(name.x + name.width);
+    expect(flag.x + flag.width).toBeLessThanOrEqual(cell.x + cell.width);
+    expect(Math.abs(flag.y + flag.height / 2 - (name.y + name.height / 2))).toBeLessThanOrEqual(1);
+    await expect(page.getByRole('button', { name: 'View Fixture Player 4 details' }).locator('.squad-page__availability-flag--mobile svg')).toBeVisible();
+  } else {
+    await expect(statusColumn.first()).toBeVisible();
+    await expect(player.locator('.squad-page__availability-flag--mobile')).toBeHidden();
+    await expect(playerRow.getByRole('cell').last().getByLabel(/75% chance/)).toBeVisible();
+    await page.addStyleTag({ content: '.squad-page__list-table { font-family: "DejaVu Sans", system-ui, sans-serif; }' });
+    const bench = page.getByRole('region', { name: 'Bench players table' });
+    const benchPlayer = bench.getByRole('button', { name: 'View Calvert-Lewin details' });
+    for (const selector of ['.player-card__name', '.player-card__opponent']) {
+      const label = benchPlayer.locator(selector);
+      await expect(label).toBeVisible();
+      expect(await label.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    await player.click();
+    await page.getByRole('button', { name: 'Captain', exact: true }).click();
+    const saveBar = page.getByRole('region', { name: 'Lineup changes' });
+    const shellHeader = page.locator('.shell-header');
+    await expect(saveBar).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 1000));
+    await expect.poll(async () => {
+      const [saved, header] = await Promise.all([bounds(saveBar), bounds(shellHeader)]);
+      return saved.y - (header.y + header.height);
+    }).toBeGreaterThanOrEqual(0);
   }
 });
 

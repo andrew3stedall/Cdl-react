@@ -1,3 +1,5 @@
+@import "@ui-sdk/core/layer.css";
+
 :root {
   --cdl-type-page-title: clamp(1.65rem, 5vw, 2.25rem);
   --cdl-type-primary-name: 0.7rem;

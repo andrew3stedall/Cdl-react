@@ -1,3 +1,5 @@
+import { afterAll } from 'vitest';
+
 if (typeof window !== 'undefined') {
   window.scrollTo = () => undefined;
 }
@@ -60,4 +62,14 @@ if (typeof window !== 'undefined' && !window.IntersectionObserver) {
   }
 
   window.IntersectionObserver = TestIntersectionObserver as unknown as typeof IntersectionObserver;
+}
+
+/*
+ * Dialogs finish opening one frame and one timer later. Let that work run before the
+ * file's DOM is torn down, or it throws "document is not defined" after the tests pass.
+ */
+if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+  const nextFrame = window.requestAnimationFrame.bind(window);
+  const nextTimer = globalThis.setTimeout;
+  afterAll(() => new Promise<void>((resolve) => { nextFrame(() => { nextTimer(resolve); }); }));
 }

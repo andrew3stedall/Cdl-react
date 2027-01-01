@@ -541,7 +541,7 @@ describe('PlayerProfilePage', () => {
     expect(container.querySelectorAll('[data-chart-kind="opponent-defence"] .player-profile__chart-gridline')).toHaveLength(7);
     expect(container.querySelectorAll('[data-chart-kind="opponent-defence"] .player-profile__chart-zero-line')).toHaveLength(1);
     expect([...container.querySelectorAll('[data-chart-kind="opponent-defence"] .player-profile__chart-y-axis-label')].map((node) => node.textContent)).toEqual([
-      '80', '70', '60', '50', '40', '30', '20', '10', '0',
+      '80', '60', '40', '20', '0',
     ]);
     expect(container.querySelectorAll('[data-chart-kind="opponent-defence"] .player-profile__bar--stacked')).toHaveLength(0);
     expect(container.textContent).toContain('Attacking assets');
@@ -555,19 +555,19 @@ describe('PlayerProfilePage', () => {
     oneFixtureClient.getPlayerHistory = async () => ({ ...history, history: history.history.slice(-1), opponent_defensive_history: history.opponent_defensive_history?.slice(-1) });
     const oneFixture = renderPage(oneFixtureClient);
     await settle();
-    expect(oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(8);
-    expect(oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-bar--empty')).toHaveLength(14);
-    expect(oneFixture.container.querySelectorAll('[data-chart-kind="opponent-defence"] .player-profile__grouped-bar-empty')).toHaveLength(7);
-    expect([...oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-opponent')].map((node) => node.textContent)).toEqual(['', '', '', '', '', '', '', 'NEW']);
+    expect(oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(5);
+    expect(oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-bar--empty')).toHaveLength(8);
+    expect(oneFixture.container.querySelectorAll('[data-chart-kind="opponent-defence"] .player-profile__grouped-bar-empty')).toHaveLength(4);
+    expect([...oneFixture.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-opponent')].map((node) => node.textContent)).toEqual(['', '', '', '', 'NEW']);
     oneFixture.root.unmount();
 
     const twoFixtureClient = new MemorySquadClient();
     twoFixtureClient.getPlayerHistory = async () => ({ ...history, history: history.history.slice(-2) });
     const twoFixtures = renderPage(twoFixtureClient);
     await settle();
-    expect(twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(8);
-    expect(twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-bar--empty')).toHaveLength(12);
-    expect([...twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-opponent')].map((node) => node.textContent)).toEqual(['', '', '', '', '', '', 'eve', 'NEW']);
+    expect(twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(5);
+    expect(twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-bar--empty')).toHaveLength(6);
+    expect([...twoFixtures.container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-opponent')].map((node) => node.textContent)).toEqual(['', '', '', 'eve', 'NEW']);
     twoFixtures.root.unmount();
   });
 
@@ -596,34 +596,28 @@ describe('PlayerProfilePage', () => {
     act(() => {
       formBar?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(container.querySelector('[data-chart-detail-kind="form"]')).toBeTruthy();
-    expect(container.querySelector('.player-chart-detail__body')).toBeTruthy();
-    expect(document.documentElement.style.overflow).toBe('hidden');
-    expect(document.body.style.overflow).toBe('hidden');
-    expect(document.body.style.position).toBe('fixed');
-    expect(container.textContent).toContain('Scoring returns');
-    expect(container.textContent).toContain('Goals');
-    expect(container.textContent).toContain('Minutes90+2');
-    expect(container.textContent).toContain('Goals2+8');
-    expect(container.textContent).toContain('Red card1-3');
+    expect(document.body.querySelector('[data-chart-detail-kind="form"]')).toBeTruthy();
+    expect(document.body.querySelector('.player-chart-detail__body')).toBeTruthy();
+    expect(document.body.textContent).toContain('Scoring returns');
+    expect(document.body.textContent).toContain('Goals');
+    expect(document.body.textContent).toContain('Minutes90+2');
+    expect(document.body.textContent).toContain('Goals2+8');
+    expect(document.body.textContent).toContain('Red card1-3');
 
     act(() => {
-      container.querySelector('.player-chart-detail-backdrop')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      document.body.querySelector<HTMLButtonElement>('.player-chart-detail [aria-label^="Close"]')?.click();
     });
-    expect(document.documentElement.style.overflow).toBe('');
-    expect(document.body.style.overflow).toBe('');
-    expect(document.body.style.position).toBe('');
-    expect(container.querySelector('[data-chart-detail-kind="form"]')).toBeNull();
+    expect(document.body.querySelector('[data-chart-detail-kind="form"]')).toBeNull();
 
     const opponentBar = container.querySelector('button[aria-label*="points-against details"]');
     expect(opponentBar).toBeTruthy();
     act(() => {
       opponentBar?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(container.querySelector('[data-chart-detail-kind="opponent"]')).toBeTruthy();
-    expect(container.textContent).toContain('Saka');
-    expect(container.textContent).toContain('+5');
-    expect([...container.querySelectorAll('[data-chart-detail-kind="opponent"] .player-chart-detail__section h3')].map((heading) => heading.textContent)).toEqual([
+    expect(document.body.querySelector('[data-chart-detail-kind="opponent"]')).toBeTruthy();
+    expect(document.body.textContent).toContain('Saka');
+    expect(document.body.textContent).toContain('+5');
+    expect([...document.body.querySelectorAll('[data-chart-detail-kind="opponent"] .player-chart-detail__section h3')].map((heading) => heading.textContent)).toEqual([
       'Goals',
       'Assists',
       'Clean sheets',
@@ -633,7 +627,7 @@ describe('PlayerProfilePage', () => {
       'Red cards',
       'Own goals',
     ]);
-    expect([...container.querySelectorAll('[data-chart-detail-kind="opponent"] .player-chart-detail__section:first-of-type li span')].map((row) => row.textContent)).toEqual(['Haaland', 'Saka']);
+    expect([...document.body.querySelectorAll('[data-chart-detail-kind="opponent"] .player-chart-detail__section:first-of-type li span')].map((row) => row.textContent)).toEqual(['Haaland', 'Saka']);
     root.unmount();
   });
 
@@ -691,8 +685,8 @@ describe('PlayerProfilePage', () => {
     expect(container.querySelectorAll('.player-profile__chart-group-header .player-card__opponents')).toHaveLength(2);
     expect(container.querySelector('.player-profile__comparison-heading')).toBeNull();
     expect(container.querySelectorAll('.player-profile__comparison-player-heading')).toHaveLength(0);
-    expect(container.textContent).not.toContain('↔');
-    expect(container.textContent).not.toContain('Next:');
+    expect(document.body.textContent).not.toContain('↔');
+    expect(document.body.textContent).not.toContain('Next:');
     expect(container.querySelectorAll('[data-chart-kind="combined-form-minutes"]')).toHaveLength(1);
     expect(container.querySelectorAll('[data-chart-kind="opponent-defence"]')).toHaveLength(1);
     expect(container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(10);
@@ -713,16 +707,16 @@ describe('PlayerProfilePage', () => {
     expect(formBar).toBeTruthy();
     act(() => { formBar?.click(); });
     await settle();
-    expect(container.querySelector('[data-chart-detail-kind="form"]')).toBeTruthy();
-    expect(container.textContent).toContain('Scoring returns');
-    act(() => { container.querySelector<HTMLButtonElement>('.player-chart-detail-backdrop')?.click(); });
+    expect(document.body.querySelector('[data-chart-detail-kind="form"]')).toBeTruthy();
+    expect(document.body.textContent).toContain('Scoring returns');
+    act(() => { document.body.querySelector<HTMLButtonElement>('.player-chart-detail [aria-label^="Close"]')?.click(); });
     await settle();
 
     const opponentBar = container.querySelector<HTMLButtonElement>('[data-chart-kind="opponent-defence"] button[aria-label*="points-against details"]');
     expect(opponentBar).toBeTruthy();
     act(() => { opponentBar?.click(); });
     await settle();
-    expect(container.querySelector('[data-chart-detail-kind="opponent"]')).toBeTruthy();
+    expect(document.body.querySelector('[data-chart-detail-kind="opponent"]')).toBeTruthy();
     root.unmount();
   });
 
@@ -776,18 +770,18 @@ describe('PlayerProfilePage', () => {
     viceRoot.unmount();
 
     const benchSelectionClient = new MemoryTeamSelectionClient();
-    const { container: benchContainer, root: benchRoot } = renderPage(new MemorySquadClient(), benchSelectionClient);
+    const { root: benchRoot } = renderPage(new MemorySquadClient(), benchSelectionClient);
     await settle();
-    const benchButton = [...benchContainer.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Sub');
+    const benchButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Sub');
     expect(benchButton).toBeTruthy();
     act(() => { benchButton?.click(); });
     await settle();
-    expect(benchContainer.textContent).toContain('Choose substitution');
-    expect(benchContainer.querySelectorAll('.player-profile__action-option .player-card').length).toBeGreaterThan(0);
-    const benchOption = [...benchContainer.querySelectorAll('button')].find((button) => button.textContent?.includes('Bench Player'));
+    expect(document.body.textContent).toContain('Choose substitution');
+    expect(document.body.querySelectorAll('.player-profile__action-option .player-card').length).toBeGreaterThan(0);
+    const benchOption = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.includes('Bench Player'));
     expect(benchOption).toBeTruthy();
     act(() => { benchOption?.click(); });
-    const confirmButton = [...benchContainer.querySelectorAll('button')].find((button) => button.textContent?.includes('Confirm sub'));
+    const confirmButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.includes('Apply swap'));
     expect(confirmButton).toBeTruthy();
     act(() => { confirmButton?.click(); });
     await settle();
@@ -797,16 +791,18 @@ describe('PlayerProfilePage', () => {
 
   test('confirms a destructive remove action through the existing squad mutation', async () => {
     const squadClient = new MemorySquadClient();
-    const { container, root } = renderPage(squadClient);
+    const { root } = renderPage(squadClient);
     await settle();
-    const removeButton = [...container.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Remove');
+    const removeButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Remove');
     expect(removeButton).toBeTruthy();
     act(() => { removeButton?.click(); });
     await settle();
-    const replacement = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Replacement Player'));
+    act(() => { document.body.querySelector<HTMLButtonElement>('[aria-label="Show players: Replacement"]')?.click(); });
+    await settle();
+    const replacement = document.body.querySelector<HTMLElement>('[role="option"]');
     expect(replacement).toBeTruthy();
     act(() => { replacement?.click(); });
-    const confirm = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Confirm removal'));
+    const confirm = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.includes('Confirm removal'));
     expect(confirm).toBeTruthy();
     act(() => { confirm?.click(); });
     await settle();
@@ -823,15 +819,17 @@ describe('PlayerProfilePage', () => {
       if (selectionReads > 1) throw new Error('Lineup refresh failed.');
       return selectionClient.current;
     };
-    const { container, root } = renderPage(squadClient, selectionClient);
+    const { root } = renderPage(squadClient, selectionClient);
     await settle();
 
-    const removeButton = [...container.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Remove');
+    const removeButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Remove');
     act(() => { removeButton?.click(); });
     await settle();
-    const replacement = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Replacement Player'));
+    act(() => { document.body.querySelector<HTMLButtonElement>('[aria-label="Show players: Replacement"]')?.click(); });
+    await settle();
+    const replacement = document.body.querySelector<HTMLElement>('[role="option"]');
     act(() => { replacement?.click(); });
-    const confirm = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Confirm removal'));
+    const confirm = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.includes('Confirm removal'));
     await act(async () => {
       confirm?.click();
       await Promise.resolve();
@@ -839,9 +837,9 @@ describe('PlayerProfilePage', () => {
     });
 
     expect(squadClient.changesApplied).toEqual([[replacementPlayer.id, player.id]]);
-    expect(container.textContent).toContain('was removed and replaced by Replacement Player');
-    expect(container.textContent).toContain('Lineup refresh is unavailable; retry loading data.');
-    expect(container.textContent).not.toContain('Lineup refresh failed.');
+    expect(document.body.textContent).toContain('was removed and replaced by Replacement Player');
+    expect(document.body.textContent).toContain('Lineup refresh is unavailable; retry loading data.');
+    expect(document.body.textContent).not.toContain('Lineup refresh failed.');
     root.unmount();
   });
 });

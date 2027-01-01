@@ -185,7 +185,7 @@ describe('TeamSelectionPage compatibility export', () => {
       await Promise.resolve();
     });
     await act(async () => {
-      (Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Sub') as HTMLButtonElement).click();
+      (Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Sub') as HTMLButtonElement).click();
       await Promise.resolve();
     });
     await act(async () => {
@@ -193,17 +193,17 @@ describe('TeamSelectionPage compatibility export', () => {
       await Promise.resolve();
     });
     await act(async () => {
-      (Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('Confirm sub')) as HTMLButtonElement).click();
+      (Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.includes('Apply swap')) as HTMLButtonElement).click();
       await Promise.resolve();
     });
     await act(async () => {
-      (Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Save lineup') as HTMLButtonElement).click();
+      (Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Save lineup') as HTMLButtonElement).click();
       await Promise.resolve();
     });
 
     expect(client.current.players.find((player) => player.id === 'player-1')?.slot).toBe('bench');
     expect(client.current.players.find((player) => player.id === 'player-4')?.slot).toBe('starter');
-    expect(Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('Save lineup'))).toBeUndefined();
+    expect(Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.includes('Save lineup'))).toBeUndefined();
   });
 
   test('renders a locked lineup with mutation controls disabled', async () => {
@@ -216,11 +216,11 @@ describe('TeamSelectionPage compatibility export', () => {
     });
     expect(container.querySelectorAll('select[aria-label^="Move "]').length).toBe(0);
     expect((container.querySelector('button[aria-label="Wildcard, available"]') as HTMLButtonElement).disabled).toBe(true);
-    expect(Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('Save lineup'))).toBeUndefined();
+    expect(Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.includes('Save lineup'))).toBeUndefined();
     await act(async () => {
       (container.querySelector('.squad-page__player-row button:enabled[aria-label="View Alex Keeper details"]') as HTMLElement).click();
       await Promise.resolve();
     });
-    expect(Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Sub')).toHaveProperty('disabled', true);
+    expect(Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Sub')).toHaveProperty('disabled', true);
   });
 });

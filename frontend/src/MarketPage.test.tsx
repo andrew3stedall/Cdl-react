@@ -456,7 +456,7 @@ describe('MarketPage', () => {
     });
 
     const dialog = container.querySelector('[role="dialog"]');
-    expect(dialog?.querySelector('main.player-profile[data-presentation="drawer"]')).not.toBeNull();
+    expect(dialog?.querySelector('.player-profile[data-presentation="drawer"]')).not.toBeNull();
     expect(dialog?.querySelector('[aria-label="Scouting player actions"]')).not.toBeNull();
     expect(dialog?.textContent).toContain('Casey Midfielder');
     expect(dialog?.textContent).not.toContain('Owner');

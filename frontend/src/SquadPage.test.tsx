@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { fixtureOpponentClassName, SquadPage } from './SquadPage';
+import { applySubstitution, fixtureOpponentClassName, SquadPage } from './SquadPage';
 import { availabilityChance } from './player-availability';
 import { HttpSquadClient, type SquadApiTrade, type SquadClient } from './squad-api';
 import { getDefaultThemePreset } from './theme-presets';
@@ -108,9 +108,28 @@ class DeferredTradeSquadClient extends HttpSquadClient {
   }
 }
 
+class SquadChangesClient extends HttpSquadClient {
+  applied: string[][][] = [];
+
+  override async getChanges() {
+    return {
+      available_to_add: [{
+        id: 'fpl-900', display_name: 'Drawn Player', position: 'GKP', epl_team: { id: 'liv', name: 'Liverpool', short_name: 'LIV' }, status: 'available', points: 0, value: 0,
+      }],
+    } as Awaited<ReturnType<HttpSquadClient['getChanges']>>;
+  }
+
+  override async applyChanges(additions: string[], removals: string[]): Promise<never> {
+    this.applied.push([additions, removals]);
+    throw new Error('offline');
+  }
+}
+
 let reducedChance = false;
 
 beforeEach(() => {
+  // jsdom has no layout, so it does not implement scrolling.
+  Element.prototype.scrollIntoView = vi.fn();
   window.localStorage.clear();
   reducedChance = false;
   vi.stubGlobal(
@@ -424,6 +443,13 @@ function buttonByText(container: HTMLElement, text: string) {
   return button as HTMLButtonElement;
 }
 
+async function click(selector: string) {
+  await act(async () => {
+    document.body.querySelector<HTMLElement>(selector)?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
 function setInputValue(input: HTMLInputElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
   setter?.call(input, value);
@@ -432,12 +458,12 @@ function setInputValue(input: HTMLInputElement, value: string) {
 
 describe('SquadPage', () => {
   test('reserves the selected squad view while data is loading', async () => {
-    const { container, root } = await renderPage(new PendingTeamSelectionClient());
+    const { root } = await renderPage(new PendingTeamSelectionClient());
 
-    expect(container.querySelector('[aria-label="Loading squad pitch"]')).not.toBeNull();
-    expect(container.querySelector('.squad-page__pitch--loading')).not.toBeNull();
-    expect(container.querySelector('.squad-page__list--loading')).toBeNull();
-    expect(container.querySelector('.squad-page__changes-panel')).not.toBeNull();
+    expect(document.body.querySelector('[aria-label="Loading squad pitch"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__pitch--loading')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__list--loading')).toBeNull();
+    expect(document.body.querySelector('.squad-page__changes-panel')).not.toBeNull();
 
     act(() => root.unmount());
   });
@@ -449,14 +475,14 @@ describe('SquadPage', () => {
     expect(paths).toContain('/api/squad/workspace');
     expect(paths).toContain('/api/team-selection');
     expect(paths).not.toContain('/api/scouting/players');
-    expect(paths).not.toContain('/api/squad/changes');
+    expect(paths.indexOf('/api/squad/changes')).toBeGreaterThan(paths.indexOf('/api/team-selection'));
     expect(paths).not.toContain('/api/trades');
     expect(paths).not.toContain('/api/squad/notifications');
   });
 
   test('uses the shared shell navigation without rendering a duplicate mobile bar', async () => {
-    const { container } = await renderPage();
-    expect(container.querySelector('.squad-page__mobile-nav')).toBeNull();
+    await renderPage();
+    expect(document.body.querySelector('.squad-page__mobile-nav')).toBeNull();
   });
 
   test('maps FDR values to a restrained centred opponent colour scale', () => {
@@ -472,9 +498,9 @@ describe('SquadPage', () => {
 
   test('renders the FPL chance value inside reduced-availability flags', async () => {
     reducedChance = true;
-    const { container } = await renderPage();
+    await renderPage();
 
-    const flag = container.querySelector('.squad-page__availability-flag');
+    const flag = document.body.querySelector('.squad-page__availability-flag');
     expect(flag?.textContent).toBe('75');
     expect(flag?.getAttribute('aria-label')).toContain('75% chance');
     expect(availabilityChance(0)).toBe(0);
@@ -487,39 +513,39 @@ describe('SquadPage', () => {
   test('opens as a season squad workspace and remembers pitch/list choice', async () => {
     const { container } = await renderPage();
 
-    expect(container.querySelectorAll('.squad-page__availability-flag')).toHaveLength(0);
+    expect(document.body.querySelectorAll('.squad-page__availability-flag')).toHaveLength(0);
     expect(container.textContent).toContain('Next deadline');
-    expect(container.querySelector('[aria-label="Matchweek controls"]')).not.toBeNull();
-    expect(container.querySelector('[aria-label="Next gameweek deadline"]')).not.toBeNull();
-    expect(container.querySelector('.squad-page__deadline')).not.toBeNull();
-    expect(container.querySelector('.squad-page__chips')).not.toBeNull();
-    expect(container.querySelector('[aria-label="Next gameweek deadline"]')?.compareDocumentPosition(
-      container.querySelector('[aria-label="Chip controls"]') as Node,
+    expect(document.body.querySelector('[aria-label="Matchweek controls"]')).not.toBeNull();
+    expect(document.body.querySelector('[aria-label="Next gameweek deadline"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__deadline')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__chips')).not.toBeNull();
+    expect(document.body.querySelector('[aria-label="Next gameweek deadline"]')?.compareDocumentPosition(
+      document.body.querySelector('[aria-label="Chip controls"]') as Node,
     )).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(container.textContent).not.toContain('ready for review');
-    expect(Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('Save lineup'))).toBeUndefined();
-    expect(container.querySelector('.squad-page__matchweek-status')).toBeNull();
+    expect(Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.includes('Save lineup'))).toBeUndefined();
+    expect(document.body.querySelector('.squad-page__matchweek-status')).toBeNull();
     expect(container.textContent).not.toContain('Total Points');
-    expect(container.querySelector('[aria-label="Squad pitch"]')).not.toBeNull();
-    expect(container.querySelectorAll('[aria-label="Squad pitch"] .squad-page__position-marker')).toHaveLength(0);
-    expect(container.querySelector('.squad-page__pitch[data-attack-direction="up"]')).not.toBeNull();
-    expect(container.querySelector('.squad-page__pitch-field[data-visible-pitch-slice="bottom"]')).not.toBeNull();
-    expect(container.querySelector('.squad-page__pitch-icon')).not.toBeNull();
-    expect(Array.from(container.querySelectorAll('.squad-page__chip-toggle')).map((chip) => chip.getAttribute('aria-label'))).toEqual([
+    expect(document.body.querySelector('[aria-label="Squad pitch"]')).not.toBeNull();
+    expect(document.body.querySelectorAll('[aria-label="Squad pitch"] .squad-page__position-marker')).toHaveLength(0);
+    expect(document.body.querySelector('.squad-page__pitch[data-attack-direction="up"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__pitch-field[data-visible-pitch-slice="bottom"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__pitch-icon')).not.toBeNull();
+    expect(Array.from(document.body.querySelectorAll('.squad-page__chip-toggle')).map((chip) => chip.getAttribute('aria-label'))).toEqual([
       'Triple Captain, available',
       'Dual Captain, available',
       'Auto Captain, available',
       'Bench Boost, available',
       'Best XI, available',
     ]);
-    expect([...container.querySelectorAll('.squad-page__chip-label')].map((label) => label.textContent)).toEqual(['Triple', 'Dual', 'Auto', 'Bench', 'Best XI']);
-    expect(container.querySelector('svg.chip-icon--triple-captain')).not.toBeNull();
-    expect(container.querySelector('svg.chip-icon--dual-captain')).not.toBeNull();
-    const pitchRows = Array.from(container.querySelectorAll('.squad-page__pitch-row'));
+    expect([...document.body.querySelectorAll('.squad-page__chip-label')].map((label) => label.textContent)).toEqual(['Triple Captain', 'Dual Captain', 'Auto Captain', 'Bench Boost', 'Best XI']);
+    expect(document.body.querySelector('svg.chip-icon--triple-captain')).not.toBeNull();
+    expect(document.body.querySelector('svg.chip-icon--dual-captain')).not.toBeNull();
+    const pitchRows = Array.from(document.body.querySelectorAll('.squad-page__pitch-row'));
     expect(pitchRows[0]?.className).toContain('position-fwd');
     expect(pitchRows.at(-1)?.className).toContain('position-gkp');
-    expect(container.querySelector('img[src="https://fantasy.premierleague.com/dist/img/shirts/standard/shirt_43-110.webp"]')).not.toBeNull();
-    const pitchHaaland = container.querySelector('button[aria-label="View Haaland details"]');
+    expect(document.body.querySelector('img[src="https://fantasy.premierleague.com/dist/img/shirts/standard/shirt_43-110.webp"]')).not.toBeNull();
+    const pitchHaaland = document.body.querySelector('button[aria-label="View Haaland details"]');
     expect(pitchHaaland?.className).toContain('form-band-steady');
     expect(pitchHaaland?.querySelector('.player-card__shirt.large')).not.toBeNull();
     expect(pitchHaaland?.querySelector('.player-card__shirt-crop > .player-card__shirt.large')).not.toBeNull();
@@ -528,25 +554,25 @@ describe('SquadPage', () => {
     expect(pitchHaaland?.querySelector('.player-card__opponent--fdr-3')).not.toBeNull();
     expect(pitchHaaland?.querySelector('.player-card__opponents')?.getAttribute('title')).toBe('Balanced fixture');
     expect(pitchHaaland?.textContent).not.toContain('FDR');
-    const pitchPickford = container.querySelector('button[aria-label="View Pickford details"]');
+    const pitchPickford = document.body.querySelector('button[aria-label="View Pickford details"]');
     expect(pitchPickford?.querySelector('.player-card__opponent--fdr-4')).not.toBeNull();
     expect(pitchHaaland?.querySelector('.player-card__form-dots')).not.toBeNull();
     expect(pitchHaaland?.textContent).not.toContain('7.4');
     expect(container.textContent).not.toContain('PostgreSQL');
 
     await act(async () => {
-      (container.querySelector('button[aria-label="View as list"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="View as list"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
 
-    expect(container.querySelector('[aria-label="Starting XI players table"]')).not.toBeNull();
-    expect(container.querySelector('.squad-page__list-controls')).toBeNull();
-    expect(container.querySelector('.squad-page__position-tabs')).toBeNull();
-    expect(container.querySelector('input[aria-label="Search squad players"]')).toBeNull();
-    expect(container.querySelector('button[aria-label="Advanced squad filters"]')).toBeNull();
-    expect(container.querySelector('.squad-page__list-table thead button')).toBeNull();
+    expect(document.body.querySelector('[aria-label="Starting XI players table"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__list-controls')).toBeNull();
+    expect(document.body.querySelector('.squad-page__position-tabs')).toBeNull();
+    expect(document.body.querySelector('input[aria-label="Search squad players"]')).toBeNull();
+    expect(document.body.querySelector('button[aria-label="Advanced squad filters"]')).toBeNull();
+    expect(document.body.querySelector('.squad-page__list-table thead button')).toBeNull();
     expect(window.localStorage.getItem('cdl:squad-view')).toBe('list');
-    const startingTable = container.querySelector('[aria-label="Starting XI players table"]');
+    const startingTable = document.body.querySelector('[aria-label="Starting XI players table"]');
     expect(startingTable?.querySelector('.player-card__form-dots')).not.toBeNull();
     expect(startingTable?.querySelector('.player-card--list')).not.toBeNull();
     expect(startingTable?.textContent).toContain('CHE');
@@ -556,206 +582,214 @@ describe('SquadPage', () => {
     expect(startingTable?.querySelectorAll('button[aria-label^="Player actions for "]').length).toBe(0);
     expect(startingTable?.querySelector('.squad-page__player-row button:enabled[aria-label="View Haaland details"]')).not.toBeNull();
     expect(startingTable?.querySelectorAll('tbody tr.is-position-start')).toHaveLength(2);
-    expect(container.querySelector('[aria-label="Bench players table"] tbody tr.is-position-start')).toBeNull();
-    expect(container.querySelector('[aria-label="Reserves players table"] tbody tr.is-position-start')).toBeNull();
+    expect(document.body.querySelector('[aria-label="Bench players table"] tbody tr.is-position-start')).toBeNull();
+    expect(document.body.querySelector('[aria-label="Reserves players table"] tbody tr.is-position-start')).toBeNull();
 
-    expect(container.querySelector('.squad-page__list')?.textContent).toContain('Pickford');
+    expect(document.body.querySelector('.squad-page__list')?.textContent).toContain('Pickford');
   });
 
   test('reverses the pitch rows when the manager attacks downwards', async () => {
-    const { container } = await renderPage(undefined, 'down');
+    await renderPage(undefined, 'down');
 
-    const pitchRows = Array.from(container.querySelectorAll('.squad-page__pitch-row'));
-    expect(container.querySelector('[aria-label="Squad pitch"][data-attack-direction="down"]')).not.toBeNull();
+    const pitchRows = Array.from(document.body.querySelectorAll('.squad-page__pitch-row'));
+    expect(document.body.querySelector('[aria-label="Squad pitch"][data-attack-direction="down"]')).not.toBeNull();
     expect(pitchRows[0]?.className).toContain('position-gkp');
     expect(pitchRows.at(-1)?.className).toContain('position-fwd');
-    expect(container.querySelector('.squad-page__pitch-field[data-visible-pitch-slice="top"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__pitch-field[data-visible-pitch-slice="top"]')).not.toBeNull();
   });
 
   test('closes the profile, highlights legal swaps, and opens a five-fixture review drawer', async () => {
     const { container } = await renderPage();
 
     await act(async () => {
-      (container.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
     await act(async () => {
-      buttonByText(container, 'Sub').click();
+      buttonByText(document.body, 'Sub').click();
       await Promise.resolve();
     });
 
-    expect(container.querySelector('.squad-page__drawer--profile')).toBeNull();
-    expect(container.querySelector('[aria-label="Substitution mode"]')).not.toBeNull();
-    expect(container.querySelector('button[aria-label="Substitute with Riley Forward"]')).not.toBeNull();
-    expect(container.querySelector('button[aria-label="Substitute with Morgan Reserve"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__drawer--profile')).toBeNull();
+    expect(document.body.querySelector('[aria-label="Substitution mode"]')).not.toBeNull();
+    expect(document.body.querySelector('button[aria-label="Substitute with Riley Forward"]')).not.toBeNull();
+    expect(document.body.querySelector('button[aria-label="Substitute with Morgan Reserve"]')).not.toBeNull();
 
     await act(async () => {
-      (container.querySelector('button[aria-label="Substitute with Riley Forward"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="Substitute with Riley Forward"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
 
-    expect(container.querySelector('.squad-page__drawer--substitution')).not.toBeNull();
-    expect(container.querySelectorAll('.player-profile__comparison-player')).toHaveLength(0);
-    expect(container.querySelectorAll('.player-profile__chart-group-header .player-card')).toHaveLength(2);
-    expect(container.querySelectorAll('[data-chart-kind="combined-form-minutes"]')).toHaveLength(1);
-    expect(container.querySelectorAll('[data-chart-kind="opponent-defence"]')).toHaveLength(1);
-    expect(container.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(10);
-    expect(container.querySelector('[aria-label="Substitution review actions"]')).not.toBeNull();
-    expect(Array.from(container.querySelectorAll('[data-chart-kind="combined-form-minutes"], [data-chart-kind="opponent-defence"]')).every((chart) => chart.getAttribute('data-fixture-count') === '10')).toBe(true);
-    expect(container.querySelector('[data-chart-kind="combined-form-minutes"]')?.getAttribute('aria-label')).toContain('latest five per player');
-    expect(container.querySelector('.player-profile__comparison-heading')).toBeNull();
+    expect(document.body.querySelector('.squad-page__drawer--substitution')).not.toBeNull();
+    expect(document.body.querySelectorAll('.player-profile__comparison-player')).toHaveLength(0);
+    expect(document.body.querySelectorAll('.player-profile__chart-group-header .player-card')).toHaveLength(2);
+    expect(document.body.querySelectorAll('[data-chart-kind="combined-form-minutes"]')).toHaveLength(1);
+    expect(document.body.querySelectorAll('[data-chart-kind="opponent-defence"]')).toHaveLength(0);
+    expect(document.body.querySelector('.squad-page__drawer--substitution')?.textContent).toContain('No opponent history');
+    expect(document.body.querySelector('[aria-label="Lineup change"]')?.textContent).toMatch(/HaalandStarting XI.*Bench.*Riley Forward/);
+    expect(document.body.querySelectorAll('[data-chart-kind="combined-form-minutes"] .player-profile__combined-chart-column')).toHaveLength(10);
+    expect(document.body.querySelector('[aria-label="Substitution review actions"]')?.textContent).toContain('Save lineup to confirm');
+    expect(Array.from(document.body.querySelectorAll('[data-chart-kind="combined-form-minutes"], [data-chart-kind="opponent-defence"]')).every((chart) => chart.getAttribute('data-fixture-count') === '10')).toBe(true);
+    expect(document.body.querySelector('[data-chart-kind="combined-form-minutes"]')?.getAttribute('aria-label')).toContain('latest five per player');
+    expect(document.body.querySelector('.player-profile__comparison-heading')).toBeNull();
     expect(container.textContent).not.toContain('↔');
 
-    buttonByText(container, 'Confirm sub').click();
+    const slots = document.body.querySelector('[role="radiogroup"][aria-label="Bench slot for Haaland"]');
+    const lastSlot = Array.from(slots?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? []).at(-1);
+    await act(async () => { lastSlot?.click(); });
+    expect(lastSlot?.getAttribute('aria-checked')).toBe('true');
+    expect(document.body.querySelector('[aria-label="Lineup change"]')?.textContent).toContain(`Bench · ${lastSlot?.textContent}`);
+
+    buttonByText(document.body, 'Apply swap').click();
     await act(async () => {
       await Promise.resolve();
     });
-    expect(container.querySelector('.squad-page__drawer--substitution')).toBeNull();
-    expect(container.querySelector('[aria-label="Substitution mode"]')).toBeNull();
-    expect(buttonByText(container, 'Save lineup')).toBeTruthy();
-    expect(container.querySelector('[aria-label="Squad pitch"]')?.textContent).toContain('Riley Forward');
+    expect(document.body.querySelector('.squad-page__drawer--substitution')).toBeNull();
+    expect(document.body.querySelector('[aria-label="Substitution mode"]')).toBeNull();
+    expect(buttonByText(document.body, 'Save lineup')).toBeTruthy();
+    expect(document.body.querySelector('[aria-label="Squad pitch"]')?.textContent).toContain('Riley Forward');
   });
 
   test('returns to candidate selection when review is cancelled and supports cancelling the substitution entirely', async () => {
-    const { container } = await renderPage();
+    await renderPage();
 
     await act(async () => {
-      (container.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
     await act(async () => {
-      buttonByText(container, 'Sub').click();
+      buttonByText(document.body, 'Sub').click();
       await Promise.resolve();
     });
     await act(async () => {
-      (container.querySelector('button[aria-label="Substitute with Riley Forward"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="Substitute with Riley Forward"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
 
-    expect(container.querySelector('.squad-page__drawer-layer')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__drawer')).not.toBeNull();
     await act(async () => {
-      buttonByText(container, 'Cancel').click();
+      buttonByText(document.body.querySelector('.squad-page__drawer') as HTMLElement, 'Cancel').click();
       await Promise.resolve();
     });
 
-    expect(container.querySelector('.squad-page__drawer--substitution')).toBeNull();
-    expect(container.querySelector('.squad-page__drawer-layer')).toBeNull();
-    expect(container.querySelector('[aria-label="Substitution mode"]')).not.toBeNull();
-    expect(container.querySelector('button[aria-label="Substitute with Riley Forward"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__drawer--substitution')).toBeNull();
+    expect(document.body.querySelector('.squad-page__drawer')).toBeNull();
+    expect(document.body.querySelector('[aria-label="Substitution mode"]')).not.toBeNull();
+    expect(document.body.querySelector('button[aria-label="Substitute with Riley Forward"]')).not.toBeNull();
 
     await act(async () => {
-      (container.querySelector('button[aria-label="Cancel substitution"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="Cancel substitution"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
 
-    expect(container.querySelector('[aria-label="Substitution mode"]')).toBeNull();
-    expect(container.querySelector('.squad-page__drawer-layer')).toBeNull();
+    expect(document.body.querySelector('[aria-label="Substitution mode"]')).toBeNull();
+    expect(document.body.querySelector('.squad-page__drawer')).toBeNull();
   });
 
   test('starts a substitution by selecting the list row and stages the selected swap', async () => {
-    const { container } = await renderPage();
+    await renderPage();
 
     await act(async () => {
-      (container.querySelector('button[aria-label="View as list"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="View as list"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
 
-    expect(container.querySelectorAll('.squad-page__list select')).toHaveLength(0);
+    expect(document.body.querySelectorAll('.squad-page__list select')).toHaveLength(0);
 
     await act(async () => {
-      (container.querySelector('.squad-page__player-row button:enabled[aria-label="View Haaland details"]') as HTMLElement).click();
+      (document.body.querySelector('.squad-page__player-row button:enabled[aria-label="View Haaland details"]') as HTMLElement).click();
       await Promise.resolve();
     });
     await act(async () => {
-      buttonByText(container, 'Sub').click();
+      buttonByText(document.body, 'Sub').click();
       await Promise.resolve();
     });
 
-    expect(container.querySelector('.squad-page__drawer--profile')).toBeNull();
-    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Riley Forward"]')).not.toBeNull();
-    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Morgan Reserve"]')).not.toBeNull();
-    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Ben Defender"]')).toBeNull();
+    expect(document.body.querySelector('.squad-page__drawer--profile')).toBeNull();
+    expect(document.body.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Riley Forward"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Morgan Reserve"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Ben Defender"]')).toBeNull();
 
     await act(async () => {
-      (container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Riley Forward"]') as HTMLElement).click();
+      (document.body.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Riley Forward"]') as HTMLElement).click();
       await Promise.resolve();
     });
 
     await act(async () => {
-      buttonByText(container, 'Confirm sub').click();
+      buttonByText(document.body, 'Apply swap').click();
       await Promise.resolve();
     });
 
-    expect(buttonByText(container, 'Save lineup')).toBeTruthy();
-    expect(container.querySelector('[aria-label="Starting XI players table"]')?.textContent).toContain('Riley Forward');
-    expect(container.querySelector('[aria-label="Bench players table"]')?.textContent).toContain('Haaland');
+    expect(buttonByText(document.body, 'Save lineup')).toBeTruthy();
+    expect(document.body.querySelector('[aria-label="Starting XI players table"]')?.textContent).toContain('Riley Forward');
+    expect(document.body.querySelector('[aria-label="Bench players table"]')?.textContent).toContain('Haaland');
   });
 
   test('allows a bench or reserve player to start substitution mode while preserving formation rules', async () => {
-    const { container } = await renderPage(new FullTeamSelectionClient());
+    await renderPage(new FullTeamSelectionClient());
 
     await act(async () => {
-      (container.querySelector('button[aria-label="View as list"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="View as list"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
     await act(async () => {
-      (container.querySelector('.squad-page__player-row button:enabled[aria-label="View Bench Defender details"]') as HTMLElement).click();
+      (document.body.querySelector('.squad-page__player-row button:enabled[aria-label="View Bench Defender details"]') as HTMLElement).click();
       await Promise.resolve();
     });
     await act(async () => {
-      buttonByText(container, 'Sub').click();
+      buttonByText(document.body, 'Sub').click();
       await Promise.resolve();
     });
 
-    expect(container.querySelector('.squad-page__drawer--profile')).toBeNull();
-    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Starting Defender 1"]')).not.toBeNull();
-    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Reserve Forward"]')).not.toBeNull();
-    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Bench Keeper"]')).toBeNull();
-    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Reserve Keeper"]')).toBeNull();
-    expect(container.querySelector('button[aria-label="Cancel substitution"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__drawer--profile')).toBeNull();
+    expect(document.body.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Starting Defender 1"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Reserve Forward"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Bench Keeper"]')).toBeNull();
+    expect(document.body.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Reserve Keeper"]')).toBeNull();
+    expect(document.body.querySelector('button[aria-label="Cancel substitution"]')).not.toBeNull();
 
     await act(async () => {
-      (container.querySelector('button[aria-label="Cancel substitution"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="Cancel substitution"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
-    expect(container.querySelector('[aria-label="Substitution mode"]')).toBeNull();
+    expect(document.body.querySelector('[aria-label="Substitution mode"]')).toBeNull();
 
     await act(async () => {
-      (container.querySelector('.squad-page__player-row button:enabled[aria-label="View Reserve Midfielder details"]') as HTMLElement).click();
+      (document.body.querySelector('.squad-page__player-row button:enabled[aria-label="View Reserve Midfielder details"]') as HTMLElement).click();
       await Promise.resolve();
     });
     await act(async () => {
-      buttonByText(container, 'Sub').click();
+      buttonByText(document.body, 'Sub').click();
       await Promise.resolve();
     });
-    expect(container.querySelector('[aria-label="Substitution mode"]')?.textContent).toContain('Reserve Midfielder');
-    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Starting Midfielder 1"]')).not.toBeNull();
-    expect(container.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Bench Keeper"]')).toBeNull();
+    expect(document.body.querySelector('[aria-label="Substitution mode"]')?.textContent).toContain('Reserve Midfielder');
+    expect(document.body.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Starting Midfielder 1"]')).not.toBeNull();
+    expect(document.body.querySelector('.squad-page__player-row button:enabled[aria-label="Substitute with Bench Keeper"]')).toBeNull();
   });
 
   test('compares manually selected players in selection order', async () => {
-    const { container } = await renderPage();
-    const haaland = container.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement;
+    await renderPage();
+    const haaland = document.body.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement;
 
     await act(async () => {
       haaland.click();
       await Promise.resolve();
     });
-    expect(container.querySelector('.squad-page__drawer--profile')?.textContent).toContain('Sub');
+    expect(document.body.querySelector('.squad-page__drawer--profile')?.textContent).toContain('Sub');
 
     await act(async () => {
-      (container.querySelector('button[aria-label="Open player actions"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="Open player actions"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
     await act(async () => {
-      buttonByText(container, 'Compare player').click();
+      Array.from(document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')).find((item) => item.textContent === 'Compare player')?.click();
       await Promise.resolve();
       await Promise.resolve();
       await Promise.resolve();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    const search = container.querySelector('input[aria-label="Search comparison players"]') as HTMLInputElement;
+    const search = document.body.querySelector('input[aria-label="Search comparison players"]') as HTMLInputElement;
     await act(async () => {
       setInputValue(search, 'Palmer');
       await Promise.resolve();
@@ -765,53 +799,53 @@ describe('SquadPage', () => {
     });
 
     await act(async () => {
-      buttonByText(container, 'Palmer').click();
+      Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).find((option) => option.textContent?.includes('Palmer'))?.click();
       await Promise.resolve();
     });
 
-    const cards = Array.from(container.querySelectorAll('.squad-page__compare-card'));
+    const cards = Array.from(document.body.querySelectorAll('.squad-page__compare-card'));
     expect(cards).toHaveLength(2);
     expect(cards[0].textContent).toContain('Haaland');
     expect(cards[1].textContent).toContain('Palmer');
   });
 
   test('opens the full player profile directly from the squad selection', async () => {
-    const { container } = await renderPage();
+    await renderPage();
 
     await act(async () => {
-      (container.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement).click();
       await Promise.resolve();
       await Promise.resolve();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(container.querySelector('.squad-page__drawer--profile')).not.toBeNull();
-    expect(container.querySelector('[data-presentation="drawer"]')).not.toBeNull();
-    expect(container.querySelector('[aria-label="Squad-management actions"]')).not.toBeNull();
-    expect([...container.querySelectorAll('.player-profile__action > span')].map((node) => node.textContent)).toEqual([
+    expect(document.body.querySelector('.squad-page__drawer--profile')).not.toBeNull();
+    expect(document.body.querySelector('[data-presentation="drawer"]')).not.toBeNull();
+    expect(document.body.querySelector('[aria-label="Squad-management actions"]')).not.toBeNull();
+    expect([...document.body.querySelectorAll('.player-profile__action > span')].map((node) => node.textContent)).toEqual([
       'Sub',
       'Captain',
       'Vice',
       'Remove',
     ]);
-    expect(container.querySelector('.player-profile__action-role-badge:not(.vice)')).not.toBeNull();
-    expect(container.querySelector('.player-profile__action-role-badge.vice')).not.toBeNull();
-    expect(container.querySelector('.player-profile__action svg')).not.toBeNull();
-    expect(container.textContent).toContain('Form');
-    expect(container.textContent).toContain('Form & minutes');
-    expect(container.querySelector('.player-profile__next-fixture')).toBeNull();
-    expect(container.textContent).toContain('9');
+    expect(document.body.querySelector('.player-profile__action-role-badge:not(.vice)')).not.toBeNull();
+    expect(document.body.querySelector('.player-profile__action-role-badge.vice')).not.toBeNull();
+    expect(document.body.querySelector('.player-profile__action svg')).not.toBeNull();
+    expect(document.body.textContent).toContain('Form');
+    expect(document.body.textContent).toContain('Form & minutes');
+    expect(document.body.querySelector('.player-profile__next-fixture')).toBeNull();
+    expect(document.body.textContent).toContain('9');
   });
 
   test('stages captaincy changes until Save lineup is clicked', async () => {
-    const { container, root } = await renderPage();
+    const { root } = await renderPage();
 
     await act(async () => {
-      (container.querySelector('button[aria-label="View Pickford details"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="View Pickford details"]') as HTMLButtonElement).click();
       await Promise.resolve();
       await Promise.resolve();
     });
 
-    const captainButton = [...container.querySelectorAll<HTMLButtonElement>('.player-profile__action')]
+    const captainButton = [...document.body.querySelectorAll<HTMLButtonElement>('.player-profile__action')]
       .find((button) => button.textContent?.trim() === 'Captain');
     expect(captainButton).toBeTruthy();
     expect(captainButton?.disabled).toBe(false);
@@ -823,9 +857,9 @@ describe('SquadPage', () => {
 
     const putCallsBeforeSave = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'PUT');
     expect(putCallsBeforeSave).toHaveLength(0);
-    expect(buttonByText(container, 'Save lineup')).toBeTruthy();
+    expect(buttonByText(document.body, 'Save lineup')).toBeTruthy();
 
-    const saveButton = [...container.querySelectorAll<HTMLButtonElement>('button')]
+    const saveButton = [...document.body.querySelectorAll<HTMLButtonElement>('button')]
       .find((button) => button.textContent?.trim() === 'Save lineup');
     expect(saveButton?.disabled).toBe(false);
 
@@ -847,24 +881,24 @@ describe('SquadPage', () => {
 
   test('keeps staged captaincy when a chip response contains the persisted lineup', async () => {
     const client = new StagedChipResponseClient();
-    const { container, root } = await renderPage(client);
+    const { root } = await renderPage(client);
 
     await act(async () => {
-      (container.querySelector('button[aria-label="View Starting Defender 1 details"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="View Starting Defender 1 details"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
-    const captainButton = [...container.querySelectorAll<HTMLButtonElement>('.player-profile__action')]
+    const captainButton = [...document.body.querySelectorAll<HTMLButtonElement>('.player-profile__action')]
       .find((button) => button.textContent?.trim() === 'Captain');
     await act(async () => {
       captainButton?.click();
       await Promise.resolve();
     });
     await act(async () => {
-      (container.querySelector('.squad-page__chip-toggle[data-chip-id="triple-captain"]') as HTMLButtonElement).click();
+      (document.body.querySelector('.squad-page__chip-toggle[data-chip-id="triple-captain"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
     await act(async () => {
-      buttonByText(container, 'Save lineup').click();
+      buttonByText(document.body, 'Save lineup').click();
       await Promise.resolve();
     });
 
@@ -873,20 +907,20 @@ describe('SquadPage', () => {
   });
 
   test('keeps the profile action bar available for squad management', async () => {
-    const { container } = await renderPage();
-    const haaland = container.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement;
+    await renderPage();
+    const haaland = document.body.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement;
 
     await act(async () => {
       haaland.click();
       await Promise.resolve();
     });
     await act(async () => {
-      buttonByText(container, 'Remove').click();
+      buttonByText(document.body, 'Remove').click();
       await Promise.resolve();
     });
 
-    expect(container.querySelector('.player-profile__dialog')).not.toBeNull();
-    expect(container.querySelector('.player-profile__dialog')?.textContent).toContain('Remove player');
+    expect(document.body.querySelector('.player-profile__dialog')).not.toBeNull();
+    expect(document.body.querySelector('.player-profile__dialog')?.textContent).toContain('Remove player');
   });
 
   test('guards a pending trade proposal against duplicate submission', async () => {
@@ -894,51 +928,49 @@ describe('SquadPage', () => {
     const { container, root } = await renderPage(undefined, 'up', undefined, squadClient);
 
     await act(async () => {
-      (container.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="View Haaland details"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
     await act(async () => {
-      (container.querySelector('button[aria-label="Open player actions"]') as HTMLButtonElement).click();
+      (document.body.querySelector('button[aria-label="Open player actions"]') as HTMLButtonElement).click();
       await Promise.resolve();
     });
     await act(async () => {
-      buttonByText(container, 'Draft trade').click();
+      Array.from(document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')).find((item) => item.textContent === 'Plan trade')?.click();
       await Promise.resolve();
       await Promise.resolve();
     });
 
-    const offerSearch = container.querySelector('input[aria-label="Search your players to offer"]') as HTMLInputElement;
+    const offerSearch = document.body.querySelector('input[aria-label="Search your players to offer"]') as HTMLInputElement;
     await act(async () => {
       setInputValue(offerSearch, 'Pickford');
       await Promise.resolve();
     });
-    const pickford = Array.from(container.querySelectorAll<HTMLButtonElement>('.squad-page__search-results button'))
-      .find((button) => button.textContent?.includes('Pickford'));
+    const pickford = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).find((option) => option.textContent?.includes('Pickford'));
     await act(async () => {
       pickford?.click();
       await Promise.resolve();
     });
 
-    const teamSelect = container.querySelector('.squad-page__drawer select') as HTMLSelectElement;
+    const teamSelect = document.body.querySelector('.squad-page__drawer select') as HTMLSelectElement;
     const selectSetter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
     await act(async () => {
       selectSetter?.call(teamSelect, 'team-2');
       teamSelect.dispatchEvent(new Event('change', { bubbles: true }));
       await Promise.resolve();
     });
-    const search = container.querySelector('input[aria-label="Search their players"]') as HTMLInputElement;
+    const search = document.body.querySelector('input[aria-label="Search their players"]') as HTMLInputElement;
     await act(async () => {
       setInputValue(search, 'Palmer');
       await Promise.resolve();
     });
-    const palmer = Array.from(container.querySelectorAll<HTMLButtonElement>('.squad-page__search-results button'))
-      .find((button) => button.textContent?.includes('Palmer'));
+    const palmer = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).find((option) => option.textContent?.includes('Palmer'));
     await act(async () => {
       palmer?.click();
       await Promise.resolve();
     });
 
-    const send = buttonByText(container, 'Send trade proposal');
+    const send = buttonByText(document.body, 'Send trade proposal');
     await act(async () => {
       send.click();
       send.click();
@@ -947,7 +979,7 @@ describe('SquadPage', () => {
 
     expect(squadClient.createTradeCalls).toBe(1);
     expect(squadClient.lastTradePayload).toEqual({ teamId: 'team-2', offeredPlayerIds: ['fpl-411', 'fpl-235'], requestedPlayerIds: ['fpl-154'] });
-    expect(buttonByText(container, 'Sending…').disabled).toBe(true);
+    expect(buttonByText(document.body, 'Sending…').disabled).toBe(true);
 
     await act(async () => {
       squadClient.completeTrade();
@@ -956,5 +988,92 @@ describe('SquadPage', () => {
     });
     expect(container.textContent).toContain('Trade proposal (Haaland + Pickford for Palmer) sent to Castle FC.');
     act(() => root.unmount());
+  });
+
+  test('discards staged lineup changes back to the last saved lineup', async () => {
+    const client = new StagedChipResponseClient();
+    await renderPage(client);
+    await click('button[aria-label="View Starting Defender 1 details"]');
+    await act(async () => { buttonByText(document.body.querySelector('[aria-label="Squad-management actions"]') as HTMLElement, 'Captain').click(); });
+    expect(document.body.querySelector('[aria-label="Lineup changes"]')?.textContent).toContain('Unsaved lineup');
+
+    await act(async () => { buttonByText(document.body, 'Discard').click(); });
+
+    expect(document.body.querySelector('[aria-label="Lineup changes"]')).toBeNull();
+    expect(client.savedPlayers).toBeNull();
+    expect(document.body.querySelector('button[aria-label="View Starting Defender 1 details"]')?.getAttribute('aria-description')).not.toContain('Captain');
+  });
+
+  test('gives the armband to the vice-captain when the captain is benched', () => {
+    const next = applySubstitution(fullSelectionSnapshot.players, 'full-mid-1', 'full-mid-6', 2);
+    expect(next.find((player) => player.captain)?.id).toBe('full-mid-2');
+    expect(next.filter((player) => player.viceCaptain)).toHaveLength(1);
+    expect(next.find((player) => player.viceCaptain)?.id).not.toBe('full-mid-2');
+  });
+
+  test('shows the captaincy change when the review benches the captain', async () => {
+    await renderPage(new FullTeamSelectionClient());
+    await click('button[aria-label="View Starting Midfielder 1 details"]');
+    await act(async () => { buttonByText(document.body, 'Sub').click(); });
+    await click('button[aria-label="Substitute with Bench Midfielder"]');
+    expect(document.body.querySelector('[aria-label="Captaincy change"]')?.textContent).toContain('CaptainStarting Midfielder 1  Starting Midfielder 2');
+  });
+
+  test('keeps an unsaved lineup from being dropped by squad changes', async () => {
+    const squadClient = new SquadChangesClient();
+    await renderPage(new StagedChipResponseClient(), 'up', undefined, squadClient);
+    await click('button[aria-label="View Starting Defender 1 details"]');
+    await act(async () => { buttonByText(document.body.querySelector('[aria-label="Squad-management actions"]') as HTMLElement, 'Captain').click(); });
+    await click('.squad-page__changes-toggle');
+    await act(async () => { buttonByText(document.body, 'Add to Squad').click(); });
+    await act(async () => { setInputValue(document.body.querySelector('input[aria-label="Player to remove"]') as HTMLInputElement, 'Pickford'); });
+    await click('[role="option"]');
+    expect(document.body.querySelector('.squad-page__change-required')?.textContent).toBe('Save or discard your lineup first');
+    expect(buttonByText(document.body, 'Review changes').disabled).toBe(true);
+  });
+
+  test('pairs each added player with a removal before changes can be reviewed', async () => {
+    const squadClient = new SquadChangesClient();
+    await renderPage(undefined, 'up', undefined, squadClient);
+    await click('.squad-page__changes-toggle');
+    await act(async () => { buttonByText(document.body, 'Add to Squad').click(); });
+
+    expect(buttonByText(document.body, 'Review changes').disabled).toBe(true);
+    expect(document.body.querySelector('.squad-page__changes-footer')?.textContent).toContain('1 in · 0 out');
+    expect(document.body.querySelector('.squad-page__change-required')?.textContent).toBe('Remove 1 more player');
+
+    await act(async () => { setInputValue(document.body.querySelector('input[aria-label="Player to remove"]') as HTMLInputElement, 'Pickford'); });
+    await click('[role="option"]');
+    await act(async () => { buttonByText(document.body, 'Review changes').click(); });
+    await act(async () => { buttonByText(document.body, 'Confirm changes').click(); });
+
+    expect(squadClient.applied).toEqual([[['fpl-900'], ['fpl-235']]]);
+    expect(document.body.querySelector('.squad-page__confirmation [role="alert"]')?.textContent).toContain('Unable to save squad changes.');
+  });
+
+  test('offers the Market when the squad has no players', async () => {
+    const squadClient = new SquadChangesClient();
+    squadClient.getWorkspace = async () => ({
+      summary: { manager_team: { id: 'team-1', name: 'Exeter Gently', short_name: 'EXE' }, gameweek: null, players: [] },
+      notifications: { proposed_trade_count: 0 },
+    }) as unknown as Awaited<ReturnType<HttpSquadClient['getWorkspace']>>;
+    const selectionClient = new FullTeamSelectionClient();
+    selectionClient.getTeamSelection = async () => ({ ...fullSelectionSnapshot, players: [] });
+    const onNavigate = vi.fn();
+    await renderPage(selectionClient, 'up', onNavigate, squadClient);
+
+    expect(document.body.textContent).toContain('No players in squad');
+    await click('.squad-page__empty-state a');
+    expect(onNavigate).toHaveBeenCalledWith('/scouting');
+  });
+
+  test('moves focus into swap mode and back to the player when the swap is cancelled', async () => {
+    await renderPage(new FullTeamSelectionClient());
+    await click('button[aria-label="View Starting Defender 1 details"]');
+    await act(async () => { buttonByText(document.body.querySelector('.squad-page__drawer') as HTMLElement, 'Sub').click(); });
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Substitute with /));
+
+    await click('button[aria-label="Cancel substitution"]');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('View Starting Defender 1 details');
   });
 });

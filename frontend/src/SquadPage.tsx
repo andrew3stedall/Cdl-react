@@ -1,29 +1,35 @@
 import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ArrowRightLeft,
   CalendarClock,
+  ChartNoAxesColumnIncreasing,
   ChevronDown,
   CircleAlert,
-  CircleCheck,
   CircleX,
-  CircleMinus,
   CirclePlus,
   List,
   LockKeyhole,
   Repeat2,
   Save,
-  Search,
   Shield,
   Trophy,
   WandSparkles,
   X,
 } from 'lucide-react';
 
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
+import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover';
+import { Toggle } from '@ui-sdk/react/toggle';
+
+import { PlayerPicker } from './components/player/PlayerPicker';
+import { Modal, ModalClose, ModalTitle } from './components/ui/modal';
 import { StatusCard } from './components/ui/status-card';
 import { Button } from './components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './components/ui/table';
 import { ChipIcon } from './components/chips/ChipIcon';
-import { PageHero, PageHeroControls, PageHeroViewToggle } from './components/ui/page-hero';
+import { PageHero, PageHeroControls } from './components/ui/page-hero';
+import { SegmentedViewToggle } from './components/ui/segmented-view-toggle';
 import { FormDots, PlayerCard, type PlayerCardPlayer, formBand } from './components/player/PlayerCard';
 import type { AttackDirection, ThemePreset } from './contracts';
 import { availabilityChance, getAvailabilityIssue } from './player-availability';
@@ -63,6 +69,8 @@ type SquadView = 'pitch' | 'list';
 type DrawerMode = 'compare' | 'trade' | 'profile' | 'substitution' | null;
 type PlayerStatus = 'owned' | 'available' | 'interested' | 'trade_target';
 type BenchSlotOrder = 0 | 1 | 2 | 3 | 4;
+
+const DAY_MS = 86_400_000;
 
 export interface SubstitutionOption {
   target: TeamSelectionPlayer;
@@ -316,6 +324,7 @@ export function SquadPage({
   const [loadFailed, setLoadFailed] = useState(false);
   const [lineupDirty, setLineupDirty] = useState(false);
   const [lineupSaving, setLineupSaving] = useState(false);
+  const [lineupSaved, setLineupSaved] = useState(false);
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [status, setStatus] = useState('Loading squad.');
   const [drawerMode, setDrawerMode] = useState<DrawerMode>(null);
@@ -324,13 +333,10 @@ export function SquadPage({
   const [substitutionTargetId, setSubstitutionTargetId] = useState<string | null>(null);
   const [substitutionBenchOrder, setSubstitutionBenchOrder] = useState<BenchSlotOrder | null>(null);
   const [comparePlayers, setComparePlayers] = useState<PlayerView[]>([]);
-  const [compareQuery, setCompareQuery] = useState('');
   const [tradeSource, setTradeSource] = useState<PlayerView | null>(null);
   const [tradeTeamId, setTradeTeamId] = useState('');
   const [tradeOfferPlayers, setTradeOfferPlayers] = useState<PlayerView[]>([]);
-  const [tradeOfferQuery, setTradeOfferQuery] = useState('');
   const [tradeRequestedPlayers, setTradeRequestedPlayers] = useState<PlayerView[]>([]);
-  const [tradeQuery, setTradeQuery] = useState('');
   const [stagedRemovalIds, setStagedRemovalIds] = useState<Set<string>>(() => new Set());
   const [stagedAdditionIds, setStagedAdditionIds] = useState<Set<string>>(() => new Set());
   const [drawWins, setDrawWins] = useState<PlayerView[]>([]);
@@ -344,9 +350,14 @@ export function SquadPage({
   const [scoutingRetry, setScoutingRetry] = useState(0);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [changesSaving, setChangesSaving] = useState(false);
+  const [changesSaveError, setChangesSaveError] = useState<string | null>(null);
+  const [chipPending, setChipPending] = useState(false);
+  const [chipStatus, setChipStatus] = useState<{ error: boolean; text: string } | null>(null);
   const [tradeSubmitting, setTradeSubmitting] = useState(false);
+  const [tradeError, setTradeError] = useState<string | null>(null);
   const tradeSubmittingRef = useRef(false);
-  const drawerRef = useRef<HTMLElement | null>(null);
+  const openerIdRef = useRef<string | null>(null);
+  const savedPlayersRef = useRef<TeamSelectionPlayer[]>([]);
   const hasDraftRef = useRef(false);
   const hasLoadedRef = useRef(false);
   hasDraftRef.current = lineupDirty || stagedAdditionIds.size > 0 || stagedRemovalIds.size > 0;
@@ -360,7 +371,7 @@ export function SquadPage({
   useEffect(() => {
     const unsubscribe = subscribeDataFreshness('squad', ['squad', 'lineup', 'trade', 'interest', 'global'], () => {
       if (hasDraftRef.current) {
-        setStatus('Data may be out of date. Save or clear staged squad changes before refreshing.');
+        setStatus('Data may be out of date.');
         return;
       }
       setReloadKey((current) => current + 1);
@@ -371,7 +382,6 @@ export function SquadPage({
   useEffect(() => {
     let mounted = true;
     setLoading(!hasLoadedRef.current);
-    setLoadFailed(false);
     void Promise.allSettled([
       squadClient.getWorkspace(),
       teamSelectionClient.getTeamSelection(),
@@ -387,6 +397,7 @@ export function SquadPage({
           ?? normalizedLineup?.players.map(mapTeamSelectionPlayer)
           ?? [];
         const hasLineup = Boolean(normalizedLineup?.players.length);
+        savedPlayersRef.current = normalizedLineup?.players ?? [];
         setTeamSelection(normalizedLineup);
         setSquadPlayers(mergeLineupPlayers(roster, normalizedLineup?.players ?? null));
         setManagerTeam({
@@ -404,6 +415,7 @@ export function SquadPage({
         if (!hasLineup) setSquadView('list');
         setLoading(false);
         hasLoadedRef.current = true;
+        setLoadFailed(false);
         setStatus('');
         const failures = [workspaceResult, lineupResult]
           .filter((result): result is PromiseRejectedResult => result.status === 'rejected');
@@ -424,6 +436,15 @@ export function SquadPage({
       mounted = false;
     };
   }, [reloadKey, squadClient, teamSelectionClient]);
+
+  useEffect(() => {
+    if (!chipStatus || chipStatus.error || chipPending) return;
+    const timer = window.setTimeout(() => setChipStatus(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [chipPending, chipStatus]);
+
+  // Draw wins expire at the deadline, so check for them without waiting for the panel to be opened.
+  useEffect(() => { void loadChanges(); }, [reloadKey]);
 
   useEffect(() => {
     if (drawerMode !== 'compare' && drawerMode !== 'trade') return;
@@ -457,21 +478,9 @@ export function SquadPage({
     }
   }, [squadView]);
 
-  useEffect(() => {
-    if (!drawerMode) return;
-    drawerRef.current?.focus();
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (drawerMode === 'substitution') cancelSubstitutionReview();
-        else closeDrawer();
-      }
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [drawerMode]);
-
   const deadlineAt = teamSelection?.gameweek.deadlineAt ?? null;
   const lineupLocked = teamSelection?.fixtureLock.locked ?? false;
+  const deadlineIsNear = deadlineAt !== null && new Date(deadlineAt).getTime() - clockNow < DAY_MS && new Date(deadlineAt).getTime() > clockNow;
   const lineupValid = selectionIsValid(teamSelection?.players ?? []);
 
   useEffect(() => {
@@ -480,6 +489,28 @@ export function SquadPage({
     const interval = window.setInterval(() => setClockNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
   }, [deadlineAt]);
+
+  const hasUnsavedChanges = hasDraftRef.current;
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasUnsavedChanges]);
+
+  useEffect(() => {
+    if (!lineupSaved) return;
+    const timeout = window.setTimeout(() => setLineupSaved(false), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [lineupSaved]);
+
+  const substitutionSourceId = substitutionSource?.id;
+  useEffect(() => {
+    if (!substitutionSourceId) return;
+    const candidate = firstSwapCandidate();
+    if (candidate) candidate.scrollIntoView?.({ block: 'nearest' });
+    else document.querySelector<HTMLElement>('.squad-page__substitution-mode button')?.focus();
+  }, [substitutionSourceId]);
 
   const visibleSquadPlayers = useMemo(
     () => squadPlayers.filter((player) => !stagedRemovalIds.has(player.id)),
@@ -491,21 +522,19 @@ export function SquadPage({
   );
   const stagedAdditionPlayers = drawWins.filter((player) => stagedAdditionIds.has(player.id));
   const stagedChangeCount = pendingRemovalPlayers.length + stagedAdditionPlayers.length;
-  const validationMessages = buildSquadChangeValidation(stagedAdditionPlayers, pendingRemovalPlayers);
+  const validationMessages = [
+    ...buildSquadChangeValidation(stagedAdditionPlayers, pendingRemovalPlayers),
+    // Submitting reloads the saved lineup, which would drop unsaved swaps.
+    ...(lineupDirty ? ['Save or discard your lineup first'] : []),
+  ];
   const comparisonCandidates = scoutingPool
-    .filter((player) => !comparePlayers.some((selected) => selected.id === player.id))
-    .filter((player) => matchesQuery(player, compareQuery))
-    .slice(0, 8);
+    .filter((player) => !comparePlayers.some((selected) => selected.id === player.id));
   const tradeTeams = uniqueTradeTeams(scoutingPool, managerTeam.id);
   const tradeOfferCandidates = squadPlayers
-    .filter((player) => !tradeOfferPlayers.some((selected) => selected.id === player.id))
-    .filter((player) => matchesQuery(player, tradeOfferQuery))
-    .slice(0, 8);
+    .filter((player) => !tradeOfferPlayers.some((selected) => selected.id === player.id));
   const tradeCandidates = scoutingPool
     .filter((player) => player.draftTeam?.id === tradeTeamId)
-    .filter((player) => !tradeRequestedPlayers.some((selected) => selected.id === player.id))
-    .filter((player) => matchesQuery(player, tradeQuery))
-    .slice(0, 8);
+    .filter((player) => !tradeRequestedPlayers.some((selected) => selected.id === player.id));
   const substitutionOptions = useMemo(() => {
     if (!teamSelection || !substitutionSource) return [];
     return getSubstitutionOptions(teamSelection.players, substitutionSource.id).map((option) => ({
@@ -524,6 +553,12 @@ export function SquadPage({
   const selectedSubstitutionOption = substitutionOptions.find(
     (option) => option.target.id === substitutionTargetId,
   ) ?? null;
+  const benchEntrant = substitutionSource && selectedSubstitutionOption
+    ? benchEntrantForSubstitution(substitutionSource, selectedSubstitutionOption.target)
+    : null;
+  const captaincyChanges = teamSelection && substitutionSource && selectedSubstitutionOption
+    ? captaincyChangesBetween(teamSelection.players, applySubstitution(teamSelection.players, substitutionSource.id, selectedSubstitutionOption.target.id, substitutionBenchOrder))
+    : [];
 
   async function loadChanges() {
     if (changesLoaded || changesLoading) return;
@@ -540,39 +575,53 @@ export function SquadPage({
     }
   }
 
-  function toggleChangesPanel() {
-    const nextOpen = !changesPanelOpen;
+  function toggleChangesPanel(nextOpen: boolean) {
     setChangesPanelOpen(nextOpen);
     if (nextOpen) void loadChanges();
   }
+
+  function openChangesPanel() {
+    flushSync(() => setChangesPanelOpen(true));
+    const trigger = changesTrigger();
+    trigger?.focus({ preventScroll: true });
+    trigger?.scrollIntoView?.({ block: 'start' });
+  }
+
   function closeDrawer() {
     setDrawerMode(null);
     setSelectedPlayer(null);
-    setCompareQuery('');
-    setTradeOfferQuery('');
-    setTradeQuery('');
   }
 
   function cancelSubstitution() {
-    const sourceName = substitutionSource?.name;
-    setSubstitutionSource(null);
-    setSubstitutionTargetId(null);
-    setSubstitutionBenchOrder(null);
-    setDrawerMode(null);
-    setSelectedPlayer(null);
-    if (sourceName) setStatus(`Substitution for ${sourceName} cancelled.`);
+    const sourceId = substitutionSource?.id ?? '';
+    flushSync(() => {
+      setSubstitutionSource(null);
+      setSubstitutionTargetId(null);
+      setSubstitutionBenchOrder(null);
+      setDrawerMode(null);
+      setSelectedPlayer(null);
+      setStatus('');
+    });
+    playerButton(sourceId)?.focus();
   }
 
   function cancelSubstitutionReview() {
-    const sourceName = substitutionSource?.name;
     setSubstitutionTargetId(null);
     setSubstitutionBenchOrder(null);
     setDrawerMode(null);
     setSelectedPlayer(null);
-    if (sourceName) setStatus(`${sourceName} remains selected. Choose a highlighted player to swap.`);
+  }
+
+  /** Focus target once a drawer closes: the player that opened it, or the first option when that player can't be picked. */
+  function drawerFocusReturn() {
+    const save = document.querySelector<HTMLButtonElement>('.squad-page__save-bar .ui-button-primary:not(:disabled)');
+    if (save) return save;
+    const opener = playerButton(openerIdRef.current ?? '');
+    return opener && !opener.disabled ? opener : firstSwapCandidate();
   }
 
   function openPlayer(player: PlayerView) {
+    openerIdRef.current = player.id;
     setSelectedPlayer(player);
     setDrawerMode('profile');
   }
@@ -586,7 +635,7 @@ export function SquadPage({
     setSubstitutionBenchOrder(null);
     setDrawerMode(null);
     setSelectedPlayer(null);
-    setStatus(`${source.name} selected. Choose a highlighted player to swap.`);
+    setStatus('');
   }
 
   function handleProfileSelectionChange(updated: TeamSelectionSnapshot, options?: { persisted?: boolean }) {
@@ -595,8 +644,9 @@ export function SquadPage({
     setSquadPlayers((current) => mergeLineupPlayers(current, normalized.players));
     setLineupDirty(options?.persisted === false);
     if (options?.persisted === false) {
-      setStatus('Captaincy staged. Save lineup to apply this change.');
-    }
+      closeDrawer();
+      setStatus('Captaincy changed.');
+    } else savedPlayersRef.current = normalized.players;
   }
 
   function handleProfileSquadChange(updatedSummary: SquadApiSummary) {
@@ -631,11 +681,11 @@ export function SquadPage({
   }
 
   function chooseSubstitutionTarget(option: SubstitutionOption) {
+    openerIdRef.current = option.target.id;
     setSubstitutionTargetId(option.target.id);
     setSubstitutionBenchOrder(option.defaultBenchOrder ?? option.benchOrders[0] ?? null);
     setSelectedPlayer(substitutionOptions.find((candidate) => candidate.target.id === option.target.id)?.targetView ?? null);
     setDrawerMode('substitution');
-    setStatus(`${option.target.name} selected. Review the swap before confirming.`);
   }
 
   function chooseSubstitutionTargetView(player: PlayerView) {
@@ -665,18 +715,17 @@ export function SquadPage({
     setSubstitutionBenchOrder(null);
     setDrawerMode(null);
     setSelectedPlayer(null);
-    setStatus(`${sourceName} swapped with ${targetName}. Save lineup to apply this change.`);
+    const newCaptain = captaincyChanges.find((change) => change.role === 'Captain');
+    setStatus(`${sourceName} swapped with ${targetName}.${newCaptain ? ` ${newCaptain.to} is captain.` : ''}`);
   }
 
   function startCompare(player: PlayerView) {
     setComparePlayers([player]);
-    setCompareQuery('');
     setDrawerMode('compare');
   }
 
   function addComparisonPlayer(player: PlayerView) {
     setComparePlayers((current) => current.length >= 3 ? current : [...current, player]);
-    setCompareQuery('');
   }
 
   function removeComparisonPlayer(playerId: string) {
@@ -686,21 +735,18 @@ export function SquadPage({
   function startTrade(player: PlayerView) {
     setTradeSource(player);
     setTradeOfferPlayers([player]);
-    setTradeOfferQuery('');
     setTradeTeamId('');
     setTradeRequestedPlayers([]);
-    setTradeQuery('');
+    setTradeError(null);
     setDrawerMode('trade');
   }
 
   function addTradeOfferPlayer(player: PlayerView) {
     setTradeOfferPlayers((current) => current.some((selected) => selected.id === player.id) ? current : [...current, player]);
-    setTradeOfferQuery('');
   }
 
   function addTradeRequestedPlayer(player: PlayerView) {
     setTradeRequestedPlayers((current) => current.some((selected) => selected.id === player.id) ? current : [...current, player]);
-    setTradeQuery('');
   }
 
   function stageAddition(player: PlayerView) {
@@ -716,6 +762,11 @@ export function SquadPage({
       return next;
     });
     setStatus(`${player.displayName} removed from pending additions.`);
+  }
+
+  function stageRemoval(player: PlayerView) {
+    setStagedRemovalIds((current) => new Set([...current, player.id]));
+    setStatus(`${player.displayName} staged for removal.`);
   }
 
   function restorePlayer(player: PlayerView) {
@@ -736,10 +787,13 @@ export function SquadPage({
     setLineupSaving(true);
     try {
       const updated = await teamSelectionClient.saveLineup(teamSelection.players);
+      savedPlayersRef.current = updated.players;
       setTeamSelection(normalizeTeamSelection(updated));
       setSquadPlayers((current) => mergeLineupPlayers(current, updated.players));
       setLineupDirty(false);
-      setStatus('Lineup saved and validated.');
+      setLineupSaved(true);
+      setStatus('');
+      playerButton(openerIdRef.current ?? '')?.focus({ preventScroll: true });
       invalidateData(['lineup'], 'squad');
     } catch (error) {
       setStatus(apiErrorMessage(error, 'Unable to save the lineup.'));
@@ -748,19 +802,22 @@ export function SquadPage({
     }
   }
 
+  function discardLineup() {
+    const saved = savedPlayersRef.current;
+    setTeamSelection((current) => current ? { ...current, players: saved } : current);
+    setSquadPlayers((current) => mergeLineupPlayers(current, saved));
+    setLineupDirty(false);
+    setStatus('Lineup changes discarded.');
+    playerButton(openerIdRef.current ?? '')?.focus({ preventScroll: true });
+  }
+
   async function toggleChip(chip: TeamSelectionChip) {
-    if (!teamSelection || lineupLocked) return;
-    if (chip.status === 'used') {
-      setStatus('Used chips cannot be activated. See /rules#chip-usage.');
-      return;
-    }
-    const activeChip = teamSelection.chips.find((candidate) => candidate.status === 'active');
-    if (chip.status !== 'active' && activeChip) {
-      setStatus('Only one chip can be active at a time. See /rules#chip-usage.');
-      return;
-    }
+    if (!teamSelection || lineupLocked || chipPending) return;
+    setChipPending(true);
+    setChipStatus({ error: false, text: `Updating ${chip.name}…` });
     try {
       const updated = normalizeTeamSelection(await teamSelectionClient.updateChip(chip.id, chip.status !== 'active'));
+      savedPlayersRef.current = updated.players;
       // Chip writes return the persisted lineup. Keep the locally staged lineup
       // as the source of truth until the user explicitly saves it.
       if (lineupDirty && teamSelection) {
@@ -771,10 +828,12 @@ export function SquadPage({
         setTeamSelection(updated);
         setSquadPlayers((current) => mergeLineupPlayers(current, updated.players));
       }
-      setStatus(`${chip.name} chip state updated.`);
+      setChipStatus({ error: false, text: `${chip.name} ${chip.status === 'active' ? 'deactivated' : 'activated'}` });
       invalidateData(['lineup'], 'squad');
     } catch (error) {
-      setStatus(apiErrorMessage(error, 'Unable to update the chip.'));
+      setChipStatus({ error: true, text: apiErrorMessage(error, 'Unable to update the chip.') });
+    } finally {
+      setChipPending(false);
     }
   }
 
@@ -782,13 +841,13 @@ export function SquadPage({
     if (!tradeSource || tradeOfferPlayers.length === 0 || tradeRequestedPlayers.length === 0 || !tradeTeamId || tradeSubmittingRef.current) return;
     tradeSubmittingRef.current = true;
     setTradeSubmitting(true);
+    setTradeError(null);
     try {
-      const trade = await squadClient.createTrade(
+      await squadClient.createTrade(
         tradeTeamId,
         tradeOfferPlayers.map((player) => player.id),
         tradeRequestedPlayers.map((player) => player.id),
       );
-      if (trade.status === 'proposed') setProposedTradeCount((current) => current + 1);
       const managerName = tradeTeams.find((team) => team.id === tradeTeamId)?.name ?? 'the selected manager';
       const offerNames = tradeOfferPlayers.map((player) => player.displayName).join(' + ');
       const requestNames = tradeRequestedPlayers.map((player) => player.displayName).join(' + ');
@@ -796,7 +855,7 @@ export function SquadPage({
       setStatus(`Trade proposal (${offerNames} for ${requestNames}) sent to ${managerName}.`);
       invalidateData(['trade'], 'squad');
     } catch (error) {
-      setStatus(apiErrorMessage(error, 'Unable to submit the trade proposal.'));
+      setTradeError(apiErrorMessage(error, 'Unable to submit the trade proposal.'));
     } finally {
       tradeSubmittingRef.current = false;
       setTradeSubmitting(false);
@@ -806,6 +865,7 @@ export function SquadPage({
   async function confirmChanges() {
     if (lineupLocked || validationMessages.length > 0 || changesSaving) return;
     setChangesSaving(true);
+    setChangesSaveError(null);
     try {
       const summary = await squadClient.applyChanges(
         stagedAdditionPlayers.map((player) => player.id),
@@ -824,6 +884,7 @@ export function SquadPage({
       const refreshFailures: string[] = [];
       if (lineupResult.status === 'fulfilled') {
         const normalizedLineup = normalizeTeamSelection(lineupResult.value);
+        savedPlayersRef.current = normalizedLineup.players;
         setTeamSelection(normalizedLineup);
         setSquadPlayers(mergeLineupPlayers(summary.players.map(mapPlayer), normalizedLineup.players));
         setLineupDirty(false);
@@ -838,26 +899,105 @@ export function SquadPage({
         : 'Squad changes saved and temporary rights updated.');
       invalidateData(['squad', 'lineup', 'trade'], 'squad');
     } catch (error) {
-      setStatus(apiErrorMessage(error, 'Unable to save squad changes.'));
+      setChangesSaveError(apiErrorMessage(error, 'Unable to save squad changes.'));
     } finally {
       setChangesSaving(false);
     }
   }
 
+  const squadEmpty = !loading && !loadFailed && squadPlayers.length === 0;
+  const saveBarOpen = (lineupDirty || lineupSaved) && !substitutionSource;
+
+  const changesPanel = (
+    <aside aria-label="Squad changes" hidden={loadFailed && squadPlayers.length === 0} className={`squad-page__changes-panel ${changesPanelOpen ? 'is-open' : ''}`}>
+      <Collapsible onOpenChange={toggleChangesPanel} open={changesPanelOpen}>
+      <CollapsibleTrigger className="squad-page__changes-toggle">
+        <span className="squad-page__changes-icon"><ArrowRightLeft size={19} /></span>
+        <span><strong>Squad Changes</strong><small>{stagedChangeCount > 0 ? `${stagedChangeCount} pending ${stagedChangeCount === 1 ? 'change' : 'changes'}` : drawWins.length > 0 ? `${drawWins.length} to add` : 'No pending changes'}</small></span>
+        <ChevronDown aria-hidden="true" className={changesPanelOpen ? 'is-open' : ''} size={20} />
+      </CollapsibleTrigger>
+        <CollapsiblePanel className="squad-page__changes-body">
+          <section className="squad-page__change-section">
+            <div className="squad-page__change-heading"><h3>Available to Add</h3><span>{drawWins.length}</span></div>
+            {changesLoading ? <p className="squad-page__empty-copy" role="status">Loading available players…</p>
+              : changesError ? <p className="squad-page__error-copy" role="alert">Available players unavailable <Button onClick={() => void loadChanges()} type="button" variant="secondary">Retry</Button></p>
+                : drawWins.length === 0 ? <p className="squad-page__empty-copy">No active temporary player rights.</p> : null}
+            <div className="squad-page__change-list">
+              {drawWins.map((player) => {
+                const staged = stagedAdditionIds.has(player.id);
+                return (
+                  <div className={`squad-page__change-player ${staged ? 'added' : ''}`} key={player.id}>
+                    <PlayerIdentity player={player} />
+                    <span className="squad-page__change-badge added">{staged ? 'Pending add' : 'Right active'}</span>
+                    <Button aria-label={`${staged ? 'Undo' : 'Add to Squad'}: ${player.displayName}`} onClick={() => (staged ? restoreAddition(player) : stageAddition(player))} type="button" variant="secondary">
+                      {staged ? 'Undo' : 'Add to Squad'}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="squad-page__change-section">
+            <div className="squad-page__change-heading"><h3>Pending Removal</h3><span>{pendingRemovalPlayers.length}</span></div>
+            {stagedChangeCount > 0 && validationMessages.length > 0 ? <p className="squad-page__change-required" role="status">{validationMessages[0]}</p> : null}
+            {stagedAdditionPlayers.length > pendingRemovalPlayers.length ? (
+              <PlayerPicker
+                disabled={lineupLocked}
+                label="Player to remove"
+                matches={matchesQuery}
+                onPick={(player) => {
+                  flushSync(() => stageRemoval(player));
+                  const review = document.querySelector<HTMLButtonElement>('.squad-page__changes-footer .ui-button');
+                  if (review && !review.disabled) review.focus();
+                }}
+                placeholder="Choose a player to remove"
+                players={visibleSquadPlayers}
+                renderPlayer={renderPickerPlayer}
+              />
+            ) : pendingRemovalPlayers.length === 0 ? <p className="squad-page__empty-copy">None</p> : null}
+            <div className="squad-page__change-list">
+              {pendingRemovalPlayers.map((player) => (
+                <div className="squad-page__change-player removed" key={player.id}>
+                  <PlayerIdentity player={player} />
+                  <span className="squad-page__change-badge removed">Pending removal</span>
+                  <Button aria-label={`Restore to Squad: ${player.displayName}`} onClick={() => restorePlayer(player)} type="button" variant="secondary">Restore to Squad</Button>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <div className="squad-page__changes-footer">
+            <p role="status">{stagedAdditionPlayers.length} in · {pendingRemovalPlayers.length} out</p>
+            <Button
+              disabled={stagedChangeCount === 0 || validationMessages.length > 0 || lineupLocked}
+              onClick={() => { setChangesSaveError(null); setConfirmationOpen(true); }}
+              type="button"
+            >
+              Review changes
+            </Button>
+          </div>
+        </CollapsiblePanel>
+      </Collapsible>
+    </aside>
+  );
+  const showPitch = !loading && !squadEmpty && squadView === 'pitch' && lineupAvailable;
+
   return (
     <main aria-labelledby="squad-title" className="squad-page" data-density={preset.tokens.density}>
       <PageHero
-        actions={(
+        actions={squadPlayers.length === 0 && !loading ? undefined : (
           <PageHeroControls>
-            <PageHeroViewToggle
+            <SegmentedViewToggle
               ariaLabel="Squad view"
-              onChange={(nextView) => setSquadView(nextView as SquadView)}
+              onChange={setSquadView}
               options={[
                 { ariaLabel: 'View as pitch', value: 'pitch', label: 'Pitch', disabled: !lineupAvailable, icon: <SoccerPitchIcon /> },
                 { ariaLabel: 'View as list', value: 'list', label: 'List', icon: <List aria-hidden="true" size={18} /> },
               ]}
               value={squadView}
             />
+            {!loading && !squadEmpty ? <SquadFormKey disabled={Boolean(substitutionSource)} /> : null}
           </PageHeroControls>
         )}
         actionsLabel="Squad utilities"
@@ -868,70 +1008,98 @@ export function SquadPage({
 
       {loadFailed ? <StatusCard onRetry={() => setReloadKey((key) => key + 1)} retrying={loading} title={status || 'Unable to load your squad.'} /> : null}
 
-      <div className="squad-page__matchweek">
-      <section aria-label="Next gameweek deadline" className="squad-page__deadline-section" hidden={loadFailed && !deadlineAt}>
-        <div className="squad-page__deadline">
-          <span className="squad-page__deadline-icon"><CalendarClock aria-hidden="true" size={19} /></span>
-          <div>
-            <span className="eyebrow">Next deadline</span>
-            <strong>{deadlineAt ? formatDeadlineDate(deadlineAt) : 'Deadline pending'}</strong>
-            <small>{deadlineAt ? formatCountdown(deadlineAt, clockNow) : 'Awaiting gameweek schedule'}</small>
-          </div>
-        </div>
-      </section>
-
-      <section aria-label="Matchweek controls" className="squad-page__matchweek-controls" hidden={loadFailed && squadPlayers.length === 0}>
-        <div aria-label="Chip controls" className="squad-page__chips">
-          {(teamSelection?.chips ?? REQUIRED_CHIPS).map((chip) => (
-            <ChipToggle chip={chip} disabled={lineupLocked || !teamSelection} key={chip.id} onToggle={() => void toggleChip(chip)} />
-          ))}
-        </div>
-        {lineupDirty ? (
-          <div className="squad-page__matchweek-actions">
-            <Button
-              disabled={!teamSelection || lineupLocked || lineupSaving}
-              onClick={() => void saveLineup()}
-              type="button"
-            >
-              {lineupLocked ? <LockKeyhole aria-hidden="true" size={16} /> : <Save aria-hidden="true" size={16} />}
-              Save lineup
-            </Button>
-          </div>
-        ) : null}
-        {!loadFailed && !loading && (status || lineupLocked) ? (
-          <p className="squad-page__status" role="status">
-            {lineupLocked ? `Lineup locked. ${teamSelection?.fixtureLock.reason ?? 'The gameweek deadline has passed.'}` : <StatusMessage onNavigate={onNavigate} text={status} />}
-          </p>
-        ) : null}
-      </section>
-      </div>
-
+      <div className="squad-page__alerts">
       {proposedTradeCount > 0 ? (
         <section aria-label="Squad attention" className="squad-page__attention">
           <CircleAlert aria-hidden="true" size={18} />
-          <div><strong>{proposedTradeCount} proposed {proposedTradeCount === 1 ? 'trade needs' : 'trades need'} review</strong></div>
+          <div><strong>{proposedTradeCount} {proposedTradeCount === 1 ? 'trade' : 'trades'}</strong></div>
           <a className="ui-button ui-button-secondary" href="/scouting/trades" onClick={(event) => navigateInternally(event, '/scouting/trades')}>Review</a>
+        </section>
+      ) : null}
+
+      {drawWins.length > 0 && stagedAdditionIds.size === 0 && !lineupLocked && !loading ? (
+        <section aria-label="Draw wins" className="squad-page__attention squad-page__attention--neutral">
+          <CirclePlus aria-hidden="true" size={18} />
+          <div><strong>{drawWins.length} draw {drawWins.length === 1 ? 'win' : 'wins'}</strong></div>
+          <Button onClick={openChangesPanel} type="button" variant="secondary">Add</Button>
+        </section>
+      ) : null}
+      </div>
+
+      <div className="squad-page__matchweek">
+      <section aria-label="Next gameweek deadline" className={`squad-page__deadline-section ${lineupLocked ? 'is-locked' : deadlineIsNear ? 'is-near' : ''}`} hidden={loadFailed && !deadlineAt}>
+        <div className="squad-page__deadline">
+          <span className="squad-page__deadline-icon">{lineupLocked ? <LockKeyhole aria-hidden="true" size={19} /> : <CalendarClock aria-hidden="true" size={19} />}</span>
+          {loading ? (
+            <div aria-hidden="true" className="squad-page__deadline-loading"><span /><span /></div>
+          ) : (
+            <div>
+              <span className="eyebrow">{lineupLocked ? 'Lineup locked' : 'Next deadline'}{teamSelection?.gameweek.number ? ` · GW${teamSelection.gameweek.number}` : ''}</span>
+              <strong>{deadlineAt ? formatDeadlineDate(deadlineAt) : 'Deadline pending'}</strong>
+              <small>{deadlineAt ? formatCountdown(deadlineAt, clockNow) : 'Awaiting gameweek schedule'}</small>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section aria-label="Matchweek controls" className="squad-page__matchweek-controls" hidden={!loading && squadPlayers.length === 0}>
+        <div aria-label="Chip controls" className="squad-page__chips">
+          {(teamSelection?.chips ?? REQUIRED_CHIPS).map((chip) => (
+            <ChipToggle blocked={chip.status === 'available' && Boolean(teamSelection?.chips.some((other) => other.status === 'active'))} chip={chip} disabled={lineupLocked || !teamSelection || chipPending} key={chip.id} onToggle={() => void toggleChip(chip)} />
+          ))}
+        </div>
+        <p className={`squad-page__chip-status ${chipStatus?.error ? 'is-error' : ''}`} role="status">{chipStatus?.text}</p>
+      </section>
+      </div>
+
+      {/* Always mounted: screen readers miss a live region that appears together with its text. */}
+      <p className="sr-only" role="status">
+        {substitutionSourceView ? `Swap ${substitutionSourceView.displayName}, ${substitutionOptions.length} options` : saveBarOpen ? `${lineupDirty ? 'Unsaved lineup' : 'Lineup saved'}. ${status}` : loading || loadFailed ? '' : status}
+      </p>
+
+      {!loadFailed && !loading && !saveBarOpen && !substitutionSource && !changesPanelOpen && status ? (
+        <p className="squad-page__status">
+          <CircleAlert aria-hidden="true" size={14} />
+          <span><StatusMessage onNavigate={onNavigate} text={status} /></span>
+        </p>
+      ) : null}
+
+      {saveBarOpen ? (
+        <section aria-label="Lineup changes" className="squad-page__save-bar">
+          <p>
+            <strong>{lineupDirty ? 'Unsaved lineup' : 'Lineup saved'}</strong>
+            {status ? <span><StatusMessage onNavigate={onNavigate} text={status} /></span> : null}
+          </p>
+          {lineupDirty ? (
+            <>
+              <Button disabled={lineupSaving} onClick={discardLineup} type="button" variant="secondary">Discard</Button>
+              <Button disabled={!teamSelection || lineupLocked || lineupSaving} onClick={() => void saveLineup()} type="button">
+                {lineupLocked ? <LockKeyhole aria-hidden="true" size={16} /> : <Save aria-hidden="true" size={16} />}
+                {lineupSaving ? 'Saving…' : 'Save lineup'}
+              </Button>
+            </>
+          ) : null}
         </section>
       ) : null}
 
       {substitutionSource && substitutionSourceView ? (
         <section aria-label="Substitution mode" className="squad-page__substitution-mode">
-          <div className="squad-page__substitution-mode-header">
-            <span className="action-icon"><Repeat2 aria-hidden="true" size={18} /></span>
-            <div>
-              <p className="eyebrow">Substitution mode</p>
-              <strong>Choose a highlighted player to swap with {substitutionSourceView.displayName}</strong>
-              <small>{substitutionOptions.length} legal replacement{substitutionOptions.length === 1 ? '' : 's'} shown.</small>
-            </div>
-            <button aria-label="Cancel substitution" className="squad-page__icon-button" onClick={cancelSubstitution} type="button"><X size={18} /></button>
-          </div>
+          <Repeat2 aria-hidden="true" size={18} />
+          <p><strong>Swap {substitutionSourceView.displayName}</strong><span>{substitutionOptions.length} option{substitutionOptions.length === 1 ? '' : 's'}</span></p>
+          <Button aria-label="Cancel substitution" onClick={cancelSubstitution} type="button" variant="secondary">Cancel</Button>
         </section>
       ) : null}
 
       <section className="squad-page__roster-card" hidden={loadFailed && squadPlayers.length === 0}>
         {loading ? (
           <SquadLoadingState view={squadView} />
-        ) : squadView === 'pitch' && lineupAvailable ? (
+        ) : squadEmpty ? (
+          <div className="squad-page__empty-state">
+            <Shield aria-hidden="true" size={28} />
+            <strong>No players in squad</strong>
+            <a className="ui-button ui-button-primary" href="/scouting" onClick={(event) => navigateInternally(event, '/scouting')}>Open Market</a>
+          </div>
+        ) : showPitch ? (
           <SquadPitch
             attackDirection={attackDirection}
             onSelect={openPlayer}
@@ -941,7 +1109,7 @@ export function SquadPage({
             substitutionMode={Boolean(substitutionSource)}
             substitutionSourceId={substitutionSource?.id ?? null}
             substitutionTargetId={substitutionTargetId}
-          />
+          >{changesPanel}</SquadPitch>
         ) : (
           <SquadList
             attackDirection={attackDirection}
@@ -955,71 +1123,18 @@ export function SquadPage({
           />
         )}
       </section>
-
-      <aside aria-label="Squad changes" hidden={loadFailed && squadPlayers.length === 0} className={`squad-page__changes-panel ${changesPanelOpen ? 'is-open' : ''}`}>
-        <button className="squad-page__changes-toggle" onClick={toggleChangesPanel} type="button">
-          <span className="squad-page__changes-icon"><ArrowRightLeft size={19} /></span>
-          <span><strong>Squad Changes</strong><small>{stagedChangeCount > 0 ? `${stagedChangeCount} pending changes` : 'No pending changes'}</small></span>
-          <ChevronDown aria-hidden="true" className={changesPanelOpen ? 'is-open' : ''} size={20} />
-        </button>
-
-        {changesPanelOpen ? (
-          <div className="squad-page__changes-body">
-            {changesLoading ? <p className="squad-page__empty-copy">Loading available players…</p> : null}
-            {changesError ? <p className="squad-page__error-copy">Available players unavailable: {changesError}</p> : null}
-            <section className="squad-page__change-section">
-              <div className="squad-page__change-heading"><h3>Available to Add</h3><span>{drawWins.length}</span></div>
-              {drawWins.length === 0 ? (
-                <p className="squad-page__empty-copy">No active temporary player rights.</p>
-              ) : null}
-              <div className="squad-page__change-list">
-                {drawWins.map((player) => {
-                  const staged = stagedAdditionIds.has(player.id);
-                  return (
-                    <div className={`squad-page__change-player ${staged ? 'added' : ''}`} key={player.id}>
-                      <PlayerIdentity player={player} />
-                      <span className="squad-page__change-badge added">{staged ? 'Added' : 'Right active'}</span>
-                      <Button onClick={() => (staged ? restoreAddition(player) : stageAddition(player))} type="button" variant="secondary">
-                        {staged ? 'Undo' : 'Add to Squad'}
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            <section className="squad-page__change-section">
-              <div className="squad-page__change-heading"><h3>Pending Removal</h3><span>{pendingRemovalPlayers.length}</span></div>
-              {pendingRemovalPlayers.length === 0 ? <p className="squad-page__empty-copy">No players are staged for removal.</p> : null}
-              <div className="squad-page__change-list">
-                {pendingRemovalPlayers.map((player) => (
-                  <div className="squad-page__change-player removed" key={player.id}>
-                    <PlayerIdentity player={player} />
-                    <span className="squad-page__change-badge removed">Removed</span>
-                    <Button onClick={() => restorePlayer(player)} type="button" variant="secondary">Restore to Squad</Button>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-              <Button disabled={stagedChangeCount === 0 || lineupLocked} onClick={() => setConfirmationOpen(true)} type="button">
-                Submit Squad Changes
-              </Button>
-          </div>
-        ) : null}
-      </aside>
+      {showPitch ? null : changesPanel}
 
       {drawerMode ? (
-        <DrawerLayer onClose={drawerMode === 'substitution' ? cancelSubstitutionReview : closeDrawer}>
+        <Modal
+          ariaLabel={drawerMode === 'profile' ? `${selectedPlayer?.displayName ?? 'Player'} profile` : drawerMode === 'substitution' ? 'Review substitution' : undefined}
+          className={`squad-page__drawer ${drawerMode === 'profile' || drawerMode === 'substitution' ? 'squad-page__drawer--profile' : ''} ${drawerMode === 'substitution' ? 'squad-page__drawer--substitution' : ''}`}
+          finalFocus={drawerFocusReturn}
+          key={drawerMode}
+          onClose={drawerMode === 'substitution' ? cancelSubstitutionReview : closeDrawer}
+          size={drawerMode === 'profile' || drawerMode === 'substitution' ? 'lg' : 'md'}
+        >
             {drawerMode === 'profile' && selectedPlayer ? (
-              <aside
-                aria-labelledby="player-profile-title"
-                aria-modal="true"
-                className="squad-page__drawer squad-page__drawer--profile"
-                ref={drawerRef}
-                role="dialog"
-                tabIndex={-1}
-              >
                 <PlayerProfilePage
                   initialPlayer={profilePlayer(selectedPlayer)}
                   initialSelection={teamSelection ?? undefined}
@@ -1027,6 +1142,7 @@ export function SquadPage({
                   onCompare={() => startCompare(selectedPlayer)}
                   onStartSubstitution={startSubstitutionFromProfile}
                   onSquadChange={handleProfileSquadChange}
+                  removalBlockedReason={lineupDirty ? 'Save or discard your lineup first' : undefined}
                   actionBarLabel="Squad-management actions"
                   onSelectionChange={handleProfileSelectionChange}
                   onTrade={() => startTrade(selectedPlayer)}
@@ -1035,29 +1151,27 @@ export function SquadPage({
                   squadClient={squadClient}
                   teamSelectionClient={teamSelectionClient}
                 />
-              </aside>
             ) : null}
             {drawerMode === 'substitution' && substitutionSourceView && selectedSubstitutionOption ? (
-              <aside
-                aria-labelledby="substitution-review-title"
-                aria-modal="true"
-                className="squad-page__drawer squad-page__drawer--profile squad-page__drawer--substitution"
-                ref={drawerRef}
-                role="dialog"
-                tabIndex={-1}
-              >
                 <SubstitutionReviewDrawer
+                  captaincyChanges={captaincyChanges}
+                  benchSlot={benchEntrant && substitutionBenchOrder !== null && selectedSubstitutionOption.benchOrders.length > 1 ? {
+                    onChange: (order) => setSubstitutionBenchOrder(order as BenchSlotOrder),
+                    orders: selectedSubstitutionOption.benchOrders,
+                    playerName: benchEntrant.name,
+                    value: substitutionBenchOrder,
+                  } : undefined}
                   onCancel={cancelSubstitutionReview}
                   onConfirm={confirmSubstitution}
+                  sourceDestination={benchEntrant && benchEntrant.id === substitutionSource?.id ? benchSlotLabel(substitutionBenchOrder) : undefined}
                   sourceLabel={substitutionSource ? lineupAreaLabel(substitutionSource) : undefined}
                   sourcePlayer={profilePlayer(substitutionSourceView)}
                   squadClient={squadClient}
+                  targetDestination={benchEntrant && benchEntrant.id === substitutionTargetId ? benchSlotLabel(substitutionBenchOrder) : undefined}
                   targetLabel={lineupAreaLabel(selectedSubstitutionOption.target)}
                   targetPlayer={profilePlayer(selectedSubstitutionOption.targetView)}
                 />
-              </aside>
             ) : null}
-            {drawerMode !== 'profile' && drawerMode !== 'substitution' ? <aside className="squad-page__drawer" ref={drawerRef} tabIndex={-1}>
             {drawerMode === 'compare' ? (
               <CompareDrawer
                 candidates={comparisonCandidates}
@@ -1065,11 +1179,8 @@ export function SquadPage({
                 loading={scoutingLoading}
                 onRetry={() => setScoutingRetry((current) => current + 1)}
                 onAdd={addComparisonPlayer}
-                onClose={closeDrawer}
-                onQueryChange={setCompareQuery}
                 onRemove={removeComparisonPlayer}
                 players={comparePlayers}
-                query={compareQuery}
               />
             ) : null}
             {drawerMode === 'trade' && tradeSource ? (
@@ -1079,20 +1190,15 @@ export function SquadPage({
                 loading={scoutingLoading}
                 offerCandidates={tradeOfferCandidates}
                 offerPlayers={tradeOfferPlayers}
-                offerQuery={tradeOfferQuery}
-                onClose={closeDrawer}
                 onOfferAdd={addTradeOfferPlayer}
-                onOfferQueryChange={setTradeOfferQuery}
                 onOfferRemove={(playerId) => setTradeOfferPlayers((current) => current.filter((player) => player.id !== playerId))}
-                onQueryChange={setTradeQuery}
                 onRequestAdd={addTradeRequestedPlayer}
                 onRequestRemove={(playerId) => setTradeRequestedPlayers((current) => current.filter((player) => player.id !== playerId))}
                 onTeamChange={(teamId) => {
                   setTradeTeamId(teamId);
                   setTradeRequestedPlayers([]);
-                  setTradeQuery('');
                 }}
-                query={tradeQuery}
+                submitError={tradeError}
                 requestedPlayers={tradeRequestedPlayers}
                 teams={tradeTeams}
                 teamId={tradeTeamId}
@@ -1101,41 +1207,32 @@ export function SquadPage({
                 onRetry={() => setScoutingRetry((current) => current + 1)}
               />
             ) : null}
-            </aside> : null}
-        </DrawerLayer>
+        </Modal>
       ) : null}
 
       {confirmationOpen ? (
-        <div className="squad-page__modal-layer">
-          <button aria-label="Close squad change review" className="squad-page__backdrop" onClick={() => setConfirmationOpen(false)} type="button" />
-          <section aria-labelledby="squad-change-review-title" aria-modal="true" className="squad-page__confirmation" role="dialog">
+        <Modal className="squad-page__confirmation" finalFocus={() => document.querySelector<HTMLButtonElement>('.squad-page__changes-footer .ui-button:not(:disabled)') ?? changesTrigger()} onClose={() => setConfirmationOpen(false)} placement="center">
             <span aria-hidden="true" className="squad-page__sheet-handle" />
             <header>
-              <span className="squad-page__brand-mark"><Shield size={22} /></span>
-              <div><p className="eyebrow">Review changes</p><h2 id="squad-change-review-title">Confirm Squad Changes</h2></div>
-              <button aria-label="Close squad change review" className="squad-page__icon-button" onClick={() => setConfirmationOpen(false)} type="button"><X size={18} /></button>
+              <div><ModalTitle>Confirm squad changes</ModalTitle></div>
+              <ModalClose aria-label="Close squad change review" className="squad-page__icon-button"><X size={18} /></ModalClose>
             </header>
-            <div className="squad-page__review-counts">
-              <span className="removed"><CircleMinus size={20} /><strong>{pendingRemovalPlayers.length}</strong><small>Removed</small></span>
-              <ArrowRightLeft aria-hidden="true" size={20} />
-              <span className="added"><CirclePlus size={20} /><strong>{stagedAdditionPlayers.length}</strong><small>Added</small></span>
-            </div>
-            <ChangeReview label="Added" players={stagedAdditionPlayers} />
             <ChangeReview label="Removed" players={pendingRemovalPlayers} />
+            <ChangeReview label="Added" players={stagedAdditionPlayers} />
             {validationMessages.length > 0 ? (
               <div className="squad-page__validation" role="alert">
                 <strong>Changes cannot be submitted yet.</strong>
                 {validationMessages.map((message) => <p key={message}>{message}</p>)}
               </div>
             ) : null}
+            {changesSaveError ? <p className="squad-page__error-copy" role="alert">{changesSaveError}</p> : null}
             <footer>
               <Button onClick={() => setConfirmationOpen(false)} type="button" variant="secondary">Back</Button>
               <Button disabled={validationMessages.length > 0 || changesSaving || lineupLocked} onClick={() => void confirmChanges()} type="button">
-                {changesSaving ? 'Saving…' : 'Confirm Changes'}
+                {changesSaving ? 'Saving…' : 'Confirm changes'}
               </Button>
             </footer>
-          </section>
-        </div>
+        </Modal>
       ) : null}
 
     </main>
@@ -1167,8 +1264,40 @@ function SquadLoadingState({ view }: { view: SquadView }) {
   );
 }
 
+function SquadFormKey({ disabled }: { disabled: boolean }) {
+  const scoreBands = ['0 or less', '1–2', '3–4', '5–6', '7+'];
+
+  return (
+    <Popover>
+      <PopoverTrigger aria-label="Form key" className="squad-page__form-key-trigger ui-button ui-button-ghost" disabled={disabled}>
+        <ChartNoAxesColumnIncreasing aria-hidden="true" size={17} />
+        <span>Form</span>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="squad-page__form-key" sideOffset={6}>
+        <header>
+          <PopoverTitle>Form key</PopoverTitle>
+          <PopoverClose aria-label="Close form key" className="squad-page__icon-button">
+            <X aria-hidden="true" size={16} />
+          </PopoverClose>
+        </header>
+        <span>Last 5 gameweeks · oldest first</span>
+        <span>Taller marks · more points per fixture</span>
+        <ul className="player-card__form-dots" role="list">
+          {scoreBands.map((label, index) => (
+            <li key={label}><i aria-hidden="true" className={`player-card__form-dot--colour-${index + 1}`} />{label}</li>
+          ))}
+          <li><i aria-hidden="true" className="player-card__form-dot--empty" />No fixture or recorded minutes</li>
+          <li><i aria-hidden="true" className="player-card__form-dot--split" />Two fixtures in one gameweek</li>
+        </ul>
+        <span>Fixtures · CAPS at home, lowercase away</span>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function SquadPitch({
   attackDirection,
+  children,
   onSelect,
   onSubstitutionTarget,
   players,
@@ -1178,6 +1307,7 @@ function SquadPitch({
   substitutionTargetId,
 }: {
   attackDirection: AttackDirection;
+  children?: ReactNode;
   onSelect: (player: PlayerView) => void;
   onSubstitutionTarget: (player: PlayerView) => void;
   players: PlayerView[];
@@ -1230,7 +1360,7 @@ function SquadPitch({
         </div>
       </div>
       <section aria-label="Bench" className="squad-page__bench">
-        <header><h3>Bench</h3><span>1 GK + 4 ordered substitutes</span></header>
+        <header><h3>Bench</h3><span>{bench.length} players</span></header>
         <div>{bench.map((player) => (
           <PitchCard
             benchOrder={player.slotOrder}
@@ -1262,6 +1392,7 @@ function SquadPitch({
           />
         ))}</div>
       </section>
+      {children}
     </section>
   );
 }
@@ -1309,49 +1440,77 @@ function PitchCard({
       aria-description={playerStatusDescription(player)}
       aria-label={label}
       aria-pressed={substitutionMode && isCandidate ? isTarget : undefined}
+      data-player-id={player.id}
       className={`squad-page__pitch-player position-${player.position.toLowerCase()} form-band-${formBand(player.form)} ${compact ? 'compact' : ''} ${substitutionMode ? 'is-substitution-mode' : ''} ${isSource ? 'is-substitution-source' : ''} ${isCandidate ? 'is-substitution-candidate' : ''} ${isTarget ? 'is-substitution-target' : ''} ${substitutionMode && !isCandidate ? 'is-substitution-unavailable' : ''}`}
       disabled={substitutionMode && !isCandidate}
       onClick={handleClick}
       type="button"
     >
-      <PlayerCard formPosition="below" layout="pitch" player={toPlayerCardPlayer(player)} showPositionMarker={false} size={compact ? 'sm' : 'md'} />
       {compact && benchOrder !== undefined ? <span className="squad-page__bench-order">{benchOrder === 0 ? 'GK' : benchOrder}</span> : null}
+      <PlayerCard formPosition="below" layout="pitch" player={toPlayerCardPlayer(player)} showPositionMarker={false} size={compact ? 'sm' : 'md'} />
+      {isCandidate ? <span aria-hidden="true" className="squad-page__swap-mark"><Repeat2 size={12} /></span> : null}
     </button>
   );
 }
 
-/** Captaincy and availability, which the button's label would otherwise hide from screen readers. */
-function playerStatusDescription(player: PlayerView): string | undefined {
+/** What the card shows visually, which the button's label would otherwise hide from screen readers. */
+function playerStatusDescription(player: PlayerView): string {
   const issue = getAvailabilityIssue({ availability: player.availability, chance_of_playing_next_round: player.chanceOfPlaying });
-  return [player.captain ? 'Captain' : player.viceCaptain ? 'Vice-captain' : null, issue ? `Availability: ${issue.label}` : null].filter(Boolean).join('. ') || undefined;
+  const fixtures = player.nextFixtures.map((fixture) => {
+    const difficulty = fixtureDifficultyTitle(fixture.difficulty);
+    return `${fixture.opponent.name} ${fixture.is_home ? 'home' : 'away'}${difficulty ? `, ${difficulty.toLowerCase()}` : ''}`;
+  });
+  const recentPoints = [...toPlayerCardFormHistory(player.formHistory)]
+    .sort((left, right) => left.gameweek - right.gameweek)
+    .slice(-5)
+    .map((week) => week.fixtures.length === 0 ? 'no fixture' : week.fixtures.map((fixture) => fixture.minutes === 0 ? 'did not play' : fixture.points ?? 'unknown').join(' and '));
+  return [
+    player.captain ? 'Captain' : player.viceCaptain ? 'Vice-captain' : null,
+    issue ? `Availability: ${issue.label}` : null,
+    player.position,
+    player.slot === 'bench' ? (player.slotOrder === 0 ? 'Bench goalkeeper' : `Bench ${player.slotOrder}`) : null,
+    fixtures.length > 0 ? `Next: ${fixtures.join(' and ')}` : null,
+    recentPoints.length > 0 ? `Recent points, oldest first: ${recentPoints.join(', ')}` : null,
+  ].filter(Boolean).join('. ');
 }
 
-function ChipToggle({ chip, disabled, onToggle }: { chip: TeamSelectionChip; disabled: boolean; onToggle: () => void }) {
+function changesTrigger(): HTMLButtonElement | null {
+  return document.querySelector('.squad-page__changes-toggle');
+}
+
+function playerButton(playerId: string): HTMLButtonElement | null {
+  return document.querySelector(`.squad-page button[data-player-id="${CSS.escape(playerId)}"]`);
+}
+
+function firstSwapCandidate(): HTMLButtonElement | null {
+  return document.querySelector('.squad-page .is-substitution-candidate[data-player-id], .squad-page .is-substitution-candidate [data-player-id]');
+}
+
+function renderPickerPlayer(player: PlayerView) {
+  return <PlayerIdentity player={player} />;
+}
+
+function ChipToggle({ blocked, chip, disabled, onToggle }: { blocked: boolean; chip: TeamSelectionChip; disabled: boolean; onToggle: () => void }) {
   const active = chip.status === 'active';
   const used = chip.status === 'used';
   return (
-    <button
+    <Toggle
+      aria-description={blocked ? 'Another chip is active' : undefined}
       aria-label={`${chip.name}, ${chip.status}`}
-      aria-pressed={active}
-      className={`squad-page__chip-toggle ${active ? 'is-active' : ''} ${used ? 'is-used' : ''}`}
+      className={`squad-page__chip-toggle ${active ? 'is-active' : ''} ${used ? 'is-used' : ''} ${blocked ? 'is-blocked' : ''}`}
       data-chip-id={chip.id}
-      disabled={disabled}
-      onClick={onToggle}
+      disabled={disabled || used || blocked}
+      onPressedChange={onToggle}
+      pressed={active}
       title={`${chip.name}: ${chip.status}`}
-      type="button"
     >
       <span className="squad-page__chip-content">
         <ChipGlyph chip={chip} />
-        <span aria-hidden="true" className="squad-page__chip-label">{chipLabel(chip.name)}</span>
+        <span aria-hidden="true" className="squad-page__chip-label">{chip.name}</span>
+        {active || used ? <span aria-hidden="true" className="squad-page__chip-state">{active ? 'Active' : 'Used'}</span> : null}
       </span>
-      {active ? <span aria-hidden="true" className="squad-page__chip-dot" /> : null}
-      {used ? <CircleCheck aria-hidden="true" className="squad-page__chip-used" size={12} /> : null}
-    </button>
+    </Toggle>
   );
-}
-
-function chipLabel(name: string): string {
-  return name.replace(/\s+(captain|boost)$/i, '');
 }
 
 function ChipGlyph({ chip }: { chip: TeamSelectionChip }) {
@@ -1410,19 +1569,21 @@ function SquadList({
               <h2>{group.label}</h2>
               <span>{group.players.length}</span>
             </header>
-            <div aria-label={`${group.label} players table`} className="squad-page__table-scroll" role="region" tabIndex={0}>
+            <div aria-label={`${group.label} players table`} className="squad-page__table-scroll" role="region">
               <Table className="squad-page__list-table">
                 <colgroup>
                   <col className="player" />
+                  <col className="form" />
                   <col className="points" />
                   <col className="expected" />
                   <col className="availability" />
                 </colgroup>
                 <TableHeader><TableRow>
                   <TableHead>Player</TableHead>
+                  <TableHead className="squad-page__form-cell">Last 5</TableHead>
                   <TableHead>Pts</TableHead>
                   <TableHead>xG / xA</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead className="squad-page__availability-cell">Status</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
                   {group.players.map((player, index, sortedPlayers) => {
@@ -1448,15 +1609,18 @@ function SquadList({
                           aria-label={rowLabel}
                           aria-pressed={substitutionMode && rowIsInteractive ? substitutionTargetId === player.id : undefined}
                           className="squad-page__player-row-identity"
+                          data-player-id={player.id}
                           disabled={!rowIsInteractive}
                           type="button"
                         >
-                          <PlayerIdentity circle player={player} />
+                          {group.slot === 'bench' && player.slotOrder !== undefined ? <span aria-hidden="true" className="squad-page__row-order">{player.slotOrder === 0 ? 'GK' : player.slotOrder}</span> : null}
+                          <PlayerIdentity circle nameSuffix={<AvailabilityFlag mobile player={player} />} player={player} />
                         </button>
                       </TableCell>
+                      <TableCell className="squad-page__form-cell"><FormDots history={toPlayerCardFormHistory(player.formHistory)} /></TableCell>
                       <TableCell><strong>{formatInteger(player.points)}</strong></TableCell>
                       <TableCell><span className="squad-page__expected"><span>{formatMetric(player.xg)}</span><span>{formatMetric(player.xa)}</span></span></TableCell>
-                      <TableCell><AvailabilityFlag inline player={player} /></TableCell>
+                      <TableCell className="squad-page__availability-cell"><AvailabilityFlag player={player} /></TableCell>
                     </TableRow>
                     );
                   })}
@@ -1470,16 +1634,12 @@ function SquadList({
   );
 }
 
-function DrawerLayer({ children, onClose }: { children: ReactNode; onClose: () => void }) {
-  return <div className="squad-page__drawer-layer"><button aria-label="Close drawer" className="squad-page__backdrop" onClick={onClose} type="button" />{children}</div>;
-}
-
-function DrawerHeader({ onClose, player, title }: { onClose: () => void; player?: PlayerView; title: string }) {
+function DrawerHeader({ player, title }: { player?: PlayerView; title: string }) {
   return (
     <header className="squad-page__drawer-header">
-      {player ? <PlayerCard formPosition="hidden" layout="token" player={toPlayerCardPlayer(player)} showOpponent={false} showPositionMarker={false} size="xs" /> : <span className="squad-page__brand-mark"><Shield size={22} /></span>}
-      <div><h2>{title}</h2>{player ? <p><FixtureLabels player={player} /></p> : null}</div>
-      <button aria-label="Close drawer" className="squad-page__icon-button" onClick={onClose} type="button"><X size={19} /></button>
+      {player ? <PlayerCard formPosition="hidden" layout="token" player={toPlayerCardPlayer(player)} showOpponent={false} showPositionMarker={false} size="xs" /> : null}
+      <div><ModalTitle>{title}</ModalTitle>{player ? <p><FixtureLabels player={player} /></p> : null}</div>
+      <ModalClose aria-label="Close drawer" className="squad-page__icon-button"><X size={19} /></ModalClose>
     </header>
   );
 }
@@ -1489,49 +1649,51 @@ function CompareDrawer({
   error,
   loading,
   onAdd,
-  onClose,
-  onQueryChange,
   onRetry,
   onRemove,
   players,
-  query,
 }: {
   candidates: PlayerView[];
   error: string | null;
   loading: boolean;
   onAdd: (player: PlayerView) => void;
-  onClose: () => void;
-  onQueryChange: (query: string) => void;
   onRetry: () => void;
   onRemove: (playerId: string) => void;
   players: PlayerView[];
-  query: string;
 }) {
   return (
     <>
       <span aria-hidden="true" className="squad-page__sheet-handle" />
-      <DrawerHeader onClose={onClose} title="Player comparison" />
-      <p className="squad-page__drawer-copy">Up to 3 players</p>
+      <DrawerHeader title="Player comparison" />
+      <p className="squad-page__drawer-copy">{players.length} of 3 players</p>
       <div className="squad-page__compare-grid">
         {players.map((player, index) => (
           <article className="squad-page__compare-card" key={player.id}>
-            <div className="squad-page__compare-order">{index + 1}</div>
             <PlayerIdentity player={player} />
+            {index > 0 ? <RemoveButton label={`Remove ${player.displayName} from comparison`} onClick={() => onRemove(player.id)} /> : null}
             <PlayerComparisonMetrics player={player} />
-            {index > 0 ? <button className="squad-page__text-button" onClick={() => onRemove(player.id)} type="button">Remove</button> : null}
           </article>
         ))}
       </div>
-      {players.length < 3 ? (
-        <section className="squad-page__search-add">
-          <label><Search size={16} /><span className="sr-only">Search comparison players</span><input aria-label="Search comparison players" onChange={(event) => onQueryChange(event.target.value)} placeholder="Search player or club" value={query} /></label>
-          {loading ? <p className="squad-page__empty-copy">Loading comparison players…</p> : null}
-          {error ? <p className="squad-page__error-copy">Comparison players unavailable: {error} <Button onClick={onRetry} type="button" variant="secondary">Retry</Button></p> : null}
-          {query.trim() ? <div className="squad-page__search-results">{candidates.map((player) => <button key={player.id} onClick={() => onAdd(player)} type="button"><PlayerIdentity player={player} /><span>Add</span></button>)}</div> : null}
-        </section>
+      {loading ? <p className="squad-page__empty-copy">Loading comparison players…</p> : null}
+      {error ? <p className="squad-page__error-copy">Comparison players unavailable: {error} <Button onClick={onRetry} type="button" variant="secondary">Retry</Button></p> : null}
+      {players.length < 3 && !error ? (
+        <PlayerPicker
+          disabled={loading}
+          label="Search comparison players"
+          matches={matchesQuery}
+          onPick={onAdd}
+          placeholder="Add player or club"
+          players={candidates}
+          renderPlayer={renderPickerPlayer}
+        />
       ) : null}
     </>
   );
+}
+
+function RemoveButton({ disabled, label, onClick }: { disabled?: boolean; label: string; onClick: () => void }) {
+  return <button aria-label={label} className="squad-page__icon-button" disabled={disabled} onClick={onClick} type="button"><X aria-hidden="true" size={18} /></button>;
 }
 
 function TradeDrawer({
@@ -1540,87 +1702,87 @@ function TradeDrawer({
   loading,
   offerCandidates,
   offerPlayers,
-  offerQuery,
-  onClose,
   onOfferAdd,
-  onOfferQueryChange,
   onOfferRemove,
-  onQueryChange,
   onRequestAdd,
   onRequestRemove,
   onSubmit,
   onRetry,
   onTeamChange,
-  query,
   requestedPlayers,
+  submitError,
+  submitting,
   teams,
   teamId,
-  submitting,
 }: {
   candidates: PlayerView[];
   error: string | null;
   loading: boolean;
   offerCandidates: PlayerView[];
   offerPlayers: PlayerView[];
-  offerQuery: string;
-  onClose: () => void;
   onOfferAdd: (player: PlayerView) => void;
-  onOfferQueryChange: (query: string) => void;
   onOfferRemove: (playerId: string) => void;
-  onQueryChange: (query: string) => void;
   onRequestAdd: (player: PlayerView) => void;
   onRequestRemove: (playerId: string) => void;
   onSubmit: () => void;
   onRetry: () => void;
   onTeamChange: (teamId: string) => void;
-  query: string;
   requestedPlayers: PlayerView[];
+  submitError: string | null;
+  submitting: boolean;
   teams: TeamRef[];
   teamId: string;
-  submitting: boolean;
 }) {
-  const [profilePlayerId, setProfilePlayerId] = useState<string | null>(null);
+  const [chartPlayer, setChartPlayer] = useState<PlayerView | null>(null);
+  const renderSelected = (player: PlayerView, side: 'offer' | 'request', onRemove: (playerId: string) => void) => (
+    <article className="squad-page__compare-card" key={player.id}>
+      <PlayerIdentity player={player} />
+      <RemoveButton disabled={submitting} label={`Remove ${player.displayName} from your ${side}`} onClick={() => onRemove(player.id)} />
+      <PlayerComparisonMetrics player={player} />
+      <Button aria-label={`View charts for ${player.displayName}`} onClick={() => setChartPlayer(player)} type="button" variant="secondary">View charts</Button>
+    </article>
+  );
   return (
     <>
       <span aria-hidden="true" className="squad-page__sheet-handle" />
-      <DrawerHeader onClose={onClose} title="Plan a trade" />
-      {loading ? <p className="squad-page__empty-copy">Loading trade players…</p> : null}
+      <DrawerHeader title="Plan trade" />
       {error ? <p className="squad-page__error-copy">Trade players unavailable: {error} <Button onClick={onRetry} type="button" variant="secondary">Retry</Button></p> : null}
+      <label className="squad-page__field"><span>Other team</span><span className="squad-page__select"><select disabled={submitting || loading || Boolean(error)} onChange={(event) => onTeamChange(event.target.value)} value={teamId}><option value="">{loading ? 'Loading teams…' : 'Choose a team'}</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select><ChevronDown aria-hidden="true" size={18} /></span></label>
       <section className="squad-page__drawer-section">
         <h3>Your offer · {offerPlayers.length}</h3>
-        <div className="squad-page__compare-grid">
-          {offerPlayers.map((player) => (
-            <article className="squad-page__compare-card" key={player.id}>
-              <PlayerIdentity large player={player} />
-              <PlayerComparisonMetrics player={player} />
-              <Button onClick={() => setProfilePlayerId(player.id)} type="button" variant="secondary">View charts</Button>
-              <button className="squad-page__text-button" aria-label={`Remove ${player.displayName} from your offer`} disabled={submitting} onClick={() => onOfferRemove(player.id)} type="button">Remove</button>
-            </article>
-          ))}
-        </div>
-        <div className="squad-page__search-add">
-          <label><Search size={16} /><span className="sr-only">Search your players to offer</span><input aria-label="Search your players to offer" disabled={submitting} onChange={(event) => onOfferQueryChange(event.target.value)} placeholder="Add another player" value={offerQuery} /></label>
-          {offerQuery.trim() ? <div className="squad-page__search-results">{offerCandidates.map((player) => <button key={player.id} disabled={submitting} onClick={() => onOfferAdd(player)} type="button"><PlayerIdentity player={player} /><span>Add</span></button>)}</div> : null}
-        </div>
+        <div className="squad-page__compare-grid">{offerPlayers.map((player) => renderSelected(player, 'offer', onOfferRemove))}</div>
+        <PlayerPicker
+          disabled={submitting}
+          label="Search your players to offer"
+          matches={matchesQuery}
+          onPick={onOfferAdd}
+          placeholder="Add another player"
+          players={offerCandidates}
+          renderPlayer={renderPickerPlayer}
+        />
       </section>
-      <label className="squad-page__field"><span>Other manager</span><select disabled={submitting} onChange={(event) => onTeamChange(event.target.value)} value={teamId}><option value="">Choose a team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
-      <section className="squad-page__drawer-section">
-        <h3>You request · {requestedPlayers.length}</h3>
-        {requestedPlayers.length ? <div className="squad-page__compare-grid">{requestedPlayers.map((player) => (
-          <article className="squad-page__compare-card" key={player.id}>
-            <PlayerIdentity large player={player} />
-            <PlayerComparisonMetrics player={player} />
-            <Button onClick={() => setProfilePlayerId(player.id)} type="button" variant="secondary">View charts</Button>
-            <button className="squad-page__text-button" aria-label={`Remove ${player.displayName} from your request`} disabled={submitting} onClick={() => onRequestRemove(player.id)} type="button">Remove</button>
-          </article>
-        ))}</div> : <p className="squad-page__empty-copy">Select players from the other manager’s squad.</p>}
-        {teamId ? <div className="squad-page__search-add">
-          <label><Search size={16} /><span className="sr-only">Search their players</span><input aria-label="Search their players" disabled={submitting} onChange={(event) => onQueryChange(event.target.value)} placeholder="Add a player to request" value={query} /></label>
-          {query.trim() ? <div className="squad-page__search-results">{candidates.map((player) => <button key={player.id} disabled={submitting} onClick={() => onRequestAdd(player)} type="button"><PlayerIdentity player={player} /><span>Add</span></button>)}</div> : null}
-        </div> : null}
-      </section>
-      {profilePlayerId ? <PlayerProfilePage key={profilePlayerId} onClose={() => setProfilePlayerId(null)} playerId={profilePlayerId} presentation="drawer" showActions={false} /> : null}
-      <Button disabled={offerPlayers.length === 0 || requestedPlayers.length === 0 || submitting} onClick={onSubmit} type="button">{submitting ? 'Sending…' : 'Send trade proposal'}</Button>
+        <section className="squad-page__drawer-section">
+          <h3>You request · {requestedPlayers.length}</h3>
+          {requestedPlayers.length ? <div className="squad-page__compare-grid">{requestedPlayers.map((player) => renderSelected(player, 'request', onRequestRemove))}</div> : null}
+          <PlayerPicker
+            disabled={submitting || !teamId}
+            label="Search their players"
+            matches={matchesQuery}
+            onPick={onRequestAdd}
+            placeholder={teamId ? 'Add a player to request' : 'Choose a team first'}
+            players={candidates}
+            renderPlayer={renderPickerPlayer}
+          />
+        </section>
+      {chartPlayer ? (
+        <Modal ariaLabel={`${chartPlayer.displayName} charts`} className="squad-page__drawer squad-page__drawer--profile" onClose={() => setChartPlayer(null)} size="lg">
+          <PlayerProfilePage onClose={() => setChartPlayer(null)} playerId={chartPlayer.id} presentation="drawer" showActions={false} />
+        </Modal>
+      ) : null}
+      <footer className="squad-page__drawer-footer">
+        {submitError ? <p className="squad-page__error-copy" role="alert">{submitError}</p> : null}
+        <Button disabled={offerPlayers.length === 0 || requestedPlayers.length === 0 || submitting} onClick={onSubmit} type="button">{submitting ? 'Sending…' : 'Send trade proposal'}</Button>
+      </footer>
     </>
   );
 }
@@ -1629,8 +1791,8 @@ function PlayerComparisonMetrics({ player }: { player: PlayerView }) {
   return <div className="squad-page__compare-metrics"><Metric label="Points" value={formatInteger(player.points)} /><Metric label="Form" value={formatMetric(player.form)} /><Metric placeholder={player.xg === null} label="xG" value={formatMetric(player.xg)} /><Metric placeholder={player.xa === null} label="xA" value={formatMetric(player.xa)} /></div>;
 }
 
-function PlayerIdentity({ circle = false, large = false, player, showForm = false, showMeta = true }: { circle?: boolean; large?: boolean; player: PlayerView; showForm?: boolean; showMeta?: boolean }) {
-  return <PlayerCard className="squad-page__shared-player-card" formPosition={circle || showForm ? 'beside' : 'hidden'} layout="list" player={toPlayerCardPlayer(player)} row showOpponent={showMeta} size={circle ? 'sm' : large ? 'md' : 'xs'} />;
+function PlayerIdentity({ circle = false, large = false, nameSuffix, player, showForm = false, showMeta = true }: { circle?: boolean; large?: boolean; nameSuffix?: ReactNode; player: PlayerView; showForm?: boolean; showMeta?: boolean }) {
+  return <PlayerCard className="squad-page__shared-player-card" formPosition={circle || showForm ? 'beside' : 'hidden'} layout="list" nameSuffix={nameSuffix} player={toPlayerCardPlayer(player)} row showOpponent={showMeta} size={circle ? 'sm' : large ? 'md' : 'xs'} />;
 }
 
 function toPlayerCardPlayer(player: PlayerView): PlayerCardPlayer {
@@ -1658,7 +1820,7 @@ function FixtureLabels({ player }: { player: PlayerView }) {
   return <>{player.nextFixtures.map((fixture) => <span className={fixtureOpponentClassName(fixture.difficulty)} key={fixture.fixture_id} title={fixtureDifficultyTitle(fixture.difficulty)}>{formatOpponentFixtureLabel(fixture.opponent.short_name ?? fixture.opponent.name, fixture.is_home)}</span>)}</>;
 }
 
-function AvailabilityFlag({ inline = false, player }: { inline?: boolean; player: PlayerView }) {
+function AvailabilityFlag({ mobile = false, player }: { mobile?: boolean; player: PlayerView }) {
   const issue = getAvailabilityIssue({
     availability: player.availability,
     chance_of_playing_next_round: player.chanceOfPlaying,
@@ -1666,7 +1828,7 @@ function AvailabilityFlag({ inline = false, player }: { inline?: boolean; player
   if (!issue) return null;
   const Icon = issue.severity === 'critical' ? CircleX : CircleAlert;
   const chance = availabilityChance(player.chanceOfPlaying);
-  return <span aria-label={`Availability: ${issue.label}`} className={`squad-page__availability-flag ${issue.severity} ${inline ? 'inline' : ''}`} title={`Availability: ${issue.label}`}>{chance !== null ? <span aria-hidden="true" className="squad-page__availability-chance">{chance}</span> : <Icon aria-hidden="true" size={13} />}</span>;
+  return <span aria-hidden={mobile || undefined} aria-label={mobile ? undefined : `Availability: ${issue.label}`} className={`squad-page__availability-flag ${issue.severity} inline${mobile ? ' squad-page__availability-flag--mobile' : ''}`} title={`Availability: ${issue.label}`}>{chance !== null ? <span aria-hidden="true" className="squad-page__availability-chance">{chance}</span> : <Icon aria-hidden="true" size={13} />}</span>;
 }
 
 function Metric({ dots = false, label, placeholder = false, value }: { dots?: boolean; label: string; placeholder?: boolean; value: string }) {
@@ -1679,8 +1841,8 @@ function ChangeReview({ label, players }: { label: string; players: PlayerView[]
 
 function buildSquadChangeValidation(additions: PlayerView[], removals: PlayerView[]): string[] {
   if (additions.length === removals.length) return [];
-  if (additions.length > removals.length) return [`Remove ${additions.length - removals.length} more player${additions.length - removals.length === 1 ? '' : 's'} before confirming.`];
-  return [`Add ${removals.length - additions.length} draw-won player${removals.length - additions.length === 1 ? '' : 's'} before confirming.`];
+  if (additions.length > removals.length) return [`Remove ${additions.length - removals.length} more player${additions.length - removals.length === 1 ? '' : 's'}`];
+  return [`Add ${removals.length - additions.length} draw-won player${removals.length - additions.length === 1 ? '' : 's'}`];
 }
 
 function uniqueTradeTeams(players: PlayerView[], ownTeamId: string): TeamRef[] {
@@ -1711,7 +1873,7 @@ function lineupGroups(players: PlayerView[], attackDirection: AttackDirection) {
       players: players
         .filter((player) => (player.slot ?? 'reserve') === definition.slot)
         .sort((left, right) => {
-          if (definition.slot === 'bench') return sortBySlot(left, right);
+          if (definition.slot !== 'starter') return sortBySlot(left, right);
           const positionOrder = attackDirection === 'down'
             ? ['GKP', 'DEF', 'MID', 'FWD']
             : ['FWD', 'MID', 'DEF', 'GKP'];
@@ -1895,6 +2057,14 @@ function applyBenchOrder(
   }));
 }
 
+function captaincyChangesBetween(before: TeamSelectionPlayer[], after: TeamSelectionPlayer[]) {
+  return ([['Captain', 'captain'], ['Vice', 'viceCaptain']] as const).flatMap(([role, key]) => {
+    const from = before.find((player) => player[key]);
+    const to = after.find((player) => player[key]);
+    return from && to && from.id !== to.id ? [{ from: from.name, role, to: to.name }] : [];
+  });
+}
+
 function lineupSlotRank(slot: TeamSelectionSlot): number {
   return slot === 'starter' ? 0 : slot === 'bench' ? 1 : 2;
 }
@@ -1902,7 +2072,11 @@ function lineupSlotRank(slot: TeamSelectionSlot): number {
 function lineupAreaLabel(player: TeamSelectionPlayer): string {
   if (player.slot === 'starter') return 'Starting XI';
   if (player.slot === 'reserve') return 'Reserves';
-  return player.slotOrder === 0 ? 'Bench · GK' : `Bench · ${player.slotOrder}`;
+  return benchSlotLabel(player.slotOrder);
+}
+
+function benchSlotLabel(order: number | null): string {
+  return order === 0 ? 'Bench · GK' : `Bench · ${order}`;
 }
 
 export function normalizeLineupPlayers(players: TeamSelectionPlayer[]): TeamSelectionPlayer[] {
@@ -1911,7 +2085,7 @@ export function normalizeLineupPlayers(players: TeamSelectionPlayer[]): TeamSele
   const reserves = players.filter((player) => player.slot === 'reserve').sort(sortTeamSelectionPlayers);
   const fullSquad = players.length === 20;
   const captainId = fullSquad
-    ? (starters.find((player) => player.captain)?.id ?? starters[0]?.id)
+    ? (starters.find((player) => player.captain) ?? starters.find((player) => player.viceCaptain) ?? starters[0])?.id
     : undefined;
   const viceCaptainId = fullSquad
     ? (starters.find((player) => player.viceCaptain && player.id !== captainId)?.id
